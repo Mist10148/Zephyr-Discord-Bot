@@ -1,7 +1,7 @@
 # Redesign progress
 
 **Stage:** 1 of 2, deciding the design. No app code has changed.
-**Next:** the user picks one of three previews, then approves the branch plan.
+**Next:** the user approves the branch plan below (stop 2). Then start `design/foundation`.
 
 ## Done
 
@@ -11,7 +11,7 @@
 - [x] Took "before" screenshots
 - [x] Reviewed the running site
 - [x] Three previews shown (they live outside git)
-- [ ] Direction picked (stop 1)
+- [x] Direction picked (stop 1): Iloilo afternoon with Habagat's Weather layout
 - [ ] Branch plan approved (stop 2)
 
 ## Measured before the redesign
@@ -30,9 +30,20 @@
 
 Lint, type check, frontend tests and Python tests. They run with the first code branch.
 
-## Branches
+## Branch plan (waiting for approval)
 
-None merged yet.
+Each branch starts from `design_prototype`, is tested, then merged back with `--no-ff` before the next one starts.
+
+| # | Branch | What changes | Status |
+|---|---|---|---|
+| 1 | `design/foundation` | Colors for 3 palettes in light and dark, fonts, sizes, spacing, working density, buttons, fields, lists, sheets, toasts, skeletons, error and empty states, icon | Not started |
+| 2 | `design/navigation` | Top bar, phone tabs, server menu and switcher, command palette, page titles, skip link, footer, mini player, banners | Not started |
+| 3 | `design/public` | Home, sign in, commands, website settings, not found | Not started |
+| 4 | `design/weather` | Forecast on open, units, rain and feels-like charts with a table, week ranges, advisory, drawings | Not started |
+| 5 | `design/servers` | Server list and overview, names instead of IDs | Not started |
+| 6 | `design/music` | Two columns, player, add a song, queue with Undo, sound effects, playlists | Not started |
+| 7 | `design/manage` | Weather alerts, AI, server settings, activity log, my AI history | Not started |
+| 8 | `design/polish` | Motion, speed, final accessibility and long-text checks, code cleanup and review, docs | Not started |
 
 ## Previews
 
@@ -44,4 +55,4 @@ None merged yet.
 
 All 48 renders passed the automatic WCAG A and AA checks (axe). None scrolled sideways at 320, 390, 700, 899, 900, 1024 or 1600 px. Rain and heat colors passed the color-blindness and contrast check in light and dark. Only the main palette of each direction was drawn.
 
-Claude's recommendation: Iloilo afternoon, using Habagat's Weather layout. The user has not picked yet.
+The user picked Iloilo afternoon with Habagat's Weather layout.

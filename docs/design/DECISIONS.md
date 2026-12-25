@@ -20,6 +20,7 @@
 | Decision | Reason | Who |
 |---|---|---|
 | Three previews: Habagat, Weather station, and Iloilo afternoon with Night radio as its dark mode | All four moods were chosen | User |
+| **Direction: Iloilo afternoon (Night radio in dark mode), with Habagat's Weather layout** | Picked from the previews on 25 Dec 2026 | User |
 | Keep Warm, Twilight and Forest with redone colors | Answered | User |
 | The name is final. One mark for the site and the app icon | Answered. The mark is still to be picked | User |
 | Keep serif headings, warm clay and cream | Answered | User |
@@ -29,6 +30,16 @@
 | New fonts allowed: free, open license, served by the app, two families at most | Answered | User |
 | Useful motion only, with a few simple weather drawings and no mascots | Answered | User |
 | impeccable's random "concept seed" is not used | The moods are already pinned, and a random roll would work against them | Claude |
+
+### What the direction means in practice (Claude)
+
+- Fonts: Young Serif for headings, Rethink Sans for everything else.
+- Large solid blocks with a hablon-style woven stripe on the main block of a screen. Only one per screen, and none on long settings pages.
+- Large corners, no shadows except on floating things.
+- Weather: the drawing sits in the main block. Rain and feels-like charts are on the left, current details and the week on the right.
+- The song slider looks like a radio dial in dark mode only.
+- Drawings change with the weather group: sun, cloud, rain, storm, fog, snow.
+- Proposed with the branch plan, not yet confirmed: the woven "Z" mark, and calling the audit log "Activity" in the menu. Its address stays the same.
 
 ## Content
 

@@ -2,7 +2,7 @@
 
 What each screen contains is in [SCREENS.md](../SCREENS.md). This list tracks who uses it, which branch changes it, and whether the result was checked.
 
-Branch names are drafts until the user approves the branch plan. "Checked" means looked at on phone, tablet and desktop, in light and dark, by mouse, touch and keyboard.
+Branches are the `design/…` branches in [PROGRESS.md](PROGRESS.md). "Checked" means looked at on phone, tablet and desktop, in light and dark, by mouse, touch and keyboard.
 
 **People:** V = visitor, S = signed in, M = manages the server.
 
@@ -35,7 +35,7 @@ Branch names are drafts until the user approves the branch plan. "Checked" means
 | Commands: list, search, no match, loading, error | All | public | ☐ |
 | Website settings | All | public | ☐ |
 | Not found | All | public | ☐ |
-| Kitchen sink (internal) | Developers | every branch | ☐ |
+| Kitchen sink (internal) | Developers | foundation, then every branch | ☐ |
 | Weather: first visit, search, no match, location refused | All | weather | ☐ |
 | Weather: forecast, saved places, air quality | All | weather | ☐ |
 | Weather: heat levels, cold level, no advisory | All | weather | ☐ |
