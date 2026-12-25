@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { groupByDay, timeOfDay } from '../src/lib/audit-groups'
-import { airQualityLabel, heatAdvisory, weatherGlyph } from '../src/lib/weather-icons'
+import { airQualityLabel } from '../src/lib/weather'
 import { buildTranscriptMarkdown } from '../src/lib/export'
 import { ApiError } from '../src/lib/api'
 import { isPermanentPlayerError } from '../src/lib/player'
@@ -9,28 +9,6 @@ import type { AuditEntry } from '../src/types/api'
 function entry(id: number, createdAt: string | null): AuditEntry {
   return { id, guild_id: '1', actor_id: '2', action: 'settings.update', payload: null, source: 'web', created_at: createdAt }
 }
-
-describe('weatherGlyph', () => {
-  it('maps clear and mainly-clear to the sun', () => {
-    expect(weatherGlyph(0)).toBe('sun')
-    expect(weatherGlyph(1)).toBe('sun')
-  })
-
-  it('maps cloud cover and fog to the cloud', () => {
-    for (const code of [2, 3, 45, 48]) expect(weatherGlyph(code)).toBe('cloud')
-  })
-
-  it('maps every kind of precipitation to the rain glyph', () => {
-    // Drizzle, freezing rain, snow, showers and thunderstorms all mean "something
-    // is falling", which is the true half of the forecast given a three-glyph set.
-    for (const code of [51, 61, 66, 71, 77, 80, 86, 95, 99]) expect(weatherGlyph(code)).toBe('rain')
-  })
-
-  it('falls back to cloud when the code is missing', () => {
-    expect(weatherGlyph(null)).toBe('cloud')
-    expect(weatherGlyph(undefined)).toBe('cloud')
-  })
-})
 
 describe('airQualityLabel', () => {
   it('title-cases the band and drops the underscores', () => {
@@ -41,22 +19,6 @@ describe('airQualityLabel', () => {
   it('returns null when there is no band', () => {
     expect(airQualityLabel(null)).toBeNull()
     expect(airQualityLabel(undefined)).toBeNull()
-  })
-})
-
-describe('heatAdvisory', () => {
-  it('is true only for the levels that warrant a chip', () => {
-    expect(heatAdvisory('possible')).toBe(true)
-    expect(heatAdvisory('likely')).toBe(true)
-    expect(heatAdvisory('certain')).toBe(true)
-  })
-
-  it('treats "unknown" as no advisory rather than as one', () => {
-    // "We could not work it out" is not the same answer as "there is one", and
-    // showing a danger chip for it would be a false alarm.
-    expect(heatAdvisory('unknown')).toBe(false)
-    expect(heatAdvisory('none')).toBe(false)
-    expect(heatAdvisory(null)).toBe(false)
   })
 })
 
