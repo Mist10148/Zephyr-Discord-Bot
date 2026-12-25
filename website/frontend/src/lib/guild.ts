@@ -20,3 +20,16 @@ export const GUILD_SECTIONS = [
   { path: '/settings', label: 'Settings', icon: 'settings' },
   { path: '/audit', label: 'Activity', icon: 'log' },
 ] as const
+
+/** The parts of Zephyr a server can switch off, in words. The keys are the bot's. */
+export const MODULES: Record<string, string> = { weather: 'Weather', weather_alerts: 'Weather alerts', music: 'Music', voice_tts: 'Text to speech', chat: 'AI chat', help: 'Help' }
+export function moduleName(key: string) { return MODULES[key] ?? key.replace(/_/g, ' ').replace(/^./, letter => letter.toUpperCase()) }
+
+export function languageName(locale: string) {
+  try { return new Intl.DisplayNames(undefined, { type: 'language' }).of(locale) ?? locale } catch { return locale }
+}
+
+/** A channel or role by name. The bot supplies names, so when it is not answering
+ *  the honest text is that the name is unknown, never the 18-digit id. */
+export function channelName(channels: { id: string; name: string }[] | undefined, id: string) { const name = nameOf(channels, id, ''); return name ? `#${name}` : 'a channel we can’t name right now' }
+export function nameOf(list: { id: string; name: string }[] | undefined, id: string, missing: string) { return list?.find(item => item.id === id)?.name ?? missing }

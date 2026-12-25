@@ -1,0 +1,27 @@
+/* The server list and one server's overview. */
+.bot-line { display: flex; flex-wrap: wrap; gap: 0 .5rem; }
+.finder { display: flex; flex-wrap: wrap; gap: .75rem; }
+.finder .search-field { flex: 1 1 16rem; } .finder-sort { flex: 0 1 12rem; } .finder-sort .input { width: 100%; }
+.servers { padding: 0; list-style: none; }
+.servers.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: var(--gap); }
+.server { position: relative; display: flex; align-items: center; gap: .875rem; padding: var(--row-y) .25rem var(--row-y) 0; }
+.cards .server { min-height: 5.5rem; padding: .75rem .5rem .75rem 1rem; border-radius: var(--radius-control); background: var(--card); }
+.server a { font-weight: 700; font-size: 1.0625rem; line-height: 1.25; text-decoration: none; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* The whole card opens the server; the pin sits above that. */
+.server a::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-control); }
+.server a:focus-visible { outline: 0; } .server a:focus-visible::after { outline: 3px solid var(--focus); outline-offset: 2px; }
+.cards .server:hover { background: var(--soft); } .list .server:hover a { text-decoration: underline; }
+.server .icon-button { position: relative; z-index: 1; } .server [aria-pressed="true"] { color: var(--accent-text); }
+
+.server-head { display: flex; align-items: center; gap: 1.125rem; }
+.server-head > div { min-width: 0; } .server-head h1 { overflow-wrap: anywhere; }
+.server-head p { display: flex; flex-wrap: wrap; gap: 0 1rem; margin-top: .25rem; }
+.overview-music { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
+.overview-music .art { width: 6rem; height: 6rem; border-radius: var(--radius-art); object-fit: cover; }
+.overview-music .row-text { flex: 1 1 14rem; } .overview-music h2 { font-size: clamp(1.5rem, 3.4vw, 2.25rem); line-height: 1.15; overflow-wrap: anywhere; }
+.overview { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: var(--gap-lg) 2.75rem; align-items: start; }
+.overview > .surface { grid-row: span 2; }
+.overview section > h2 + * { margin-top: .375rem; }
+.go { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: .25rem; }
+.ai-ready { display: flex; align-items: center; gap: .5rem; font-weight: 650; }
+@media (max-width: 859px) { .overview { grid-template-columns: minmax(0, 1fr); } .overview > .surface { grid-row: auto; } .overview-music > .button { flex: 1 1 100%; } .finder-sort { flex: 1 1 9rem; } }

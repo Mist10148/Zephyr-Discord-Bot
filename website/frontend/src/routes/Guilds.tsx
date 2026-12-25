@@ -1,43 +1,80 @@
-import { usePageTitle } from '../lib/title'
-import { useDeferredValue, useMemo, useState } from 'react'
+import { useDeferredValue, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+import { GuildIcon } from '../components/DiscordAvatar'
+import { Icon } from '../components/icons'
+import { Button, EmptyState, IconButton, Notice, PageHeader, SearchField, SegmentedControl, Status } from '../components/ui'
 import { api } from '../lib/api'
-import { useLogout, useMe } from '../lib/auth'
-import { haptic } from '../lib/haptics'
+import { useMe } from '../lib/auth'
 import { PINS_KEY, RECENTS_KEY, readIds, writeIds, type GuildCategory, type GuildSort } from '../lib/preferences'
+import { CATEGORY_LABELS, SORT_LABELS, inCategory, sortGuilds } from '../lib/server-list'
 import { useTheme } from '../lib/theme-context'
-import { GuildIcon, UserAvatar } from '../components/DiscordAvatar'
-import { ErrorNote } from '../components/ErrorNote'
-import { Chevron, Surface, Button, SectionLabel, SegmentedControl, WidgetGrid } from '../components/legacy'
-import type { MeGuild } from '../types/api'
+import { usePageTitle } from '../lib/title'
+import type { BotStatus, MeGuild } from '../types/api'
 
-type Status = { bot: { online: boolean; guild_count: number | null; latency_ms: number | null; uptime_s: number | null } }
-const categoryLabels: Record<GuildCategory, string> = { all: 'All', pinned: 'Pinned', installed: 'Installed', 'needs-bot': 'Needs Zephyr', unknown: 'Unknown' }
-const sortLabels: Record<GuildSort, string> = { pinned: 'Pinned first', recent: 'Recently opened', 'name-asc': 'Name A–Z', 'name-desc': 'Name Z–A', status: 'Bot status' }
-function presence(botPresent: boolean | null) { return botPresent === null ? { text: 'Bot status unknown', tone: 'unknown' } : botPresent ? { text: 'Zephyr is in this server', tone: 'ok' } : { text: 'Zephyr is not in this server yet', tone: 'off' } }
-function formatUptime(seconds: number | null | undefined) { if (seconds == null) return '—'; const days = Math.floor(seconds / 86400), hours = Math.floor(seconds % 86400 / 3600), minutes = Math.floor(seconds % 3600 / 60); return days ? `${days}d ${hours}h` : hours ? `${hours}h ${minutes}m` : `${minutes}m` }
-function matchesCategory(guild: MeGuild, category: GuildCategory, pins: string[]) { return category === 'all' || category === 'pinned' && pins.includes(guild.id) || category === 'installed' && guild.bot_present === true || category === 'needs-bot' && guild.bot_present === false || category === 'unknown' && guild.bot_present === null }
-function statusOrder(value: boolean | null) { return value === true ? 0 : value === false ? 1 : 2 }
+function Presence({ present }: { present: boolean | null }) {
+  if (present === null) return <Status tone="unknown">Can’t tell if Zephyr is here</Status>
+  return present ? <Status tone="good">Has Zephyr</Status> : <Status tone="off">No Zephyr yet</Status>
+}
 
-function ServerCard({ guild, pinned, onPin, onVisit }: { guild: MeGuild; pinned: boolean; onPin(): void; onVisit(): void }) {
-  const { text, tone } = presence(guild.bot_present)
-  return <article className="server-card-wrap"><Link to={`/g/${guild.id}`} onClick={onVisit} className="glass glass-regular glass-interactive server-card" data-glass="1"><GuildIcon name={guild.name} iconUrl={guild.icon_url} /><span className="server-card-body"><b>{guild.name}</b><small><i className={`dot ${tone}`} aria-hidden />{text}</small></span><Chevron /></Link><button type="button" className={`pin-button ${pinned ? 'active' : ''}`} aria-label={`${pinned ? 'Unpin' : 'Pin'} ${guild.name}`} aria-pressed={pinned} onClick={onPin}>★</button></article>
+function Server({ guild, pinned, onPin }: { guild: MeGuild; pinned: boolean; onPin(): void }) {
+  return <li className="server">
+    <GuildIcon name={guild.name} iconUrl={guild.icon_url} />
+    <span className="row-text"><Link to={`/g/${guild.id}`}>{guild.name}</Link><Presence present={guild.bot_present} /></span>
+    <IconButton icon={pinned ? 'star-on' : 'star'} label={`Pin ${guild.name}`} aria-pressed={pinned} onClick={onPin} />
+  </li>
+}
+
+function uptime(seconds: number) {
+  const [value, unit] = seconds >= 86400 ? [seconds / 86400, 'day'] : seconds >= 3600 ? [seconds / 3600, 'hour'] : [seconds / 60, 'minute']
+  const whole = Math.floor(value)
+  return `${whole} ${unit}${whole === 1 ? '' : 's'}`
+}
+
+function BotLine() {
+  const status = useQuery({ queryKey: ['status'], queryFn: () => api<BotStatus>('/status') })
+  if (status.isPending) return <p className="muted">Checking on Zephyr…</p>
+  if (status.error) return <Status tone="unknown">Can’t tell if Zephyr is online</Status>
+  const { online, uptime_s, latency_ms, guild_count } = status.data.bot
+  if (!online) return <Status tone="off">Zephyr is offline, so changes may not save</Status>
+  const facts = [uptime_s != null && `On for ${uptime(uptime_s)}`, latency_ms != null && `Answers in ${Math.round(latency_ms)} ms`, guild_count != null && `In ${guild_count} server${guild_count === 1 ? '' : 's'}`].filter(Boolean)
+  return <p className="bot-line"><Status tone="good">Zephyr is online</Status>{facts.length > 0 && <span className="muted">{facts.join('. ')}.</span>}</p>
 }
 
 export function Guilds() {
   usePageTitle('Your servers')
-  const me = useMe(); const logout = useLogout(); const navigate = useNavigate(); const { preferences, patchPreferences } = useTheme(); const [term, setTerm] = useState(''); const search = useDeferredValue(term); const [pins, setPins] = useState(() => readIds(PINS_KEY)); const [recents, setRecents] = useState(() => readIds(RECENTS_KEY))
-  const status = useQuery({ queryKey: ['status'], queryFn: () => api<Status>('/status') }); const { user, guilds, invite_url: inviteUrl, guilds_stale: stale } = me.data!; const bot = status.data?.bot; const name = user.global_name ?? user.username; const present = guilds.filter(guild => guild.bot_present === true).length
-  const shown = useMemo(() => guilds.filter(guild => guild.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())).filter(guild => matchesCategory(guild, preferences.guildCategory, pins)).sort((a, b) => {
-    const alpha = a.name.localeCompare(b.name), pin = Number(pins.includes(b.id)) - Number(pins.includes(a.id)), recent = recents.indexOf(a.id) - recents.indexOf(b.id)
-    if (preferences.guildSort === 'name-asc') return alpha; if (preferences.guildSort === 'name-desc') return -alpha; if (preferences.guildSort === 'status') return statusOrder(a.bot_present) - statusOrder(b.bot_present) || alpha; if (preferences.guildSort === 'recent') return (recent < 0 ? Number.MAX_SAFE_INTEGER : recent) - (recents.indexOf(b.id) < 0 ? Number.MAX_SAFE_INTEGER : recents.indexOf(b.id)) || alpha; return pin || alpha
-  }), [guilds, search, preferences.guildCategory, preferences.guildSort, pins, recents])
+  const { guilds, invite_url: inviteUrl, guilds_stale: stale } = useMe().data!
+  const { preferences: { guildCategory: category, guildSort: sort, dashboardView: view }, patchPreferences } = useTheme()
+  const [term, setTerm] = useState('')
+  const search = useDeferredValue(term.trim().toLocaleLowerCase())
+  const [pins, setPins] = useState(() => readIds(PINS_KEY))
+  const [recents] = useState(() => readIds(RECENTS_KEY))
+  const count = (key: GuildCategory) => guilds.filter(guild => inCategory(guild, key, pins)).length
+  // An empty filter is noise, but never hide the one that is switched on.
+  const categories = (Object.keys(CATEGORY_LABELS) as GuildCategory[]).filter(key => key === 'all' || key === category || count(key) > 0)
+  const shown = sortGuilds(guilds.filter(guild => inCategory(guild, category, pins) && guild.name.toLocaleLowerCase().includes(search)), sort, pins, recents)
   const togglePin = (id: string) => { const next = pins.includes(id) ? pins.filter(pin => pin !== id) : [...pins, id]; setPins(next); writeIds(PINS_KEY, next) }
-  const visit = (id: string) => { const next = [id, ...recents.filter(recent => recent !== id)].slice(0, 12); setRecents(next); writeIds(RECENTS_KEY, next) }
-  return <main className="legacy app"><header className="dash-head"><div><h1>Dashboard</h1><p className="subtitle">Welcome back, {name}.</p></div><div className="dash-account"><UserAvatar name={user.username} avatarUrl={user.avatar_url} /><span className="dash-identity"><b>{name}</b><small>@{user.username}</small></span><Button variant="danger" className="small" disabled={logout.isPending} onClick={() => { haptic(15); logout.mutate(undefined, { onSuccess: () => navigate('/login', { replace: true }) }) }}>{logout.isPending ? 'Signing out…' : 'Sign out'}</Button></div></header>
-    {logout.error && <ErrorNote error={logout.error} onRetry={() => logout.reset()} />}<WidgetGrid className="dash-stats"><Surface><h2>Zephyr</h2><p className="stat-row"><i className={`dot lg ${status.isPending ? '' : bot?.online ? 'ok' : 'off'}`.trim()} aria-hidden />{status.isPending ? 'Checking…' : bot?.online ? 'Online' : 'Offline'}</p><small className="muted">{bot?.online && bot.latency_ms != null ? `${Math.round(bot.latency_ms)} ms` : 'No heartbeat'}</small></Surface><Surface><h2>You manage</h2><p className="stat-value">{guilds.length}</p><small className="muted">servers</small></Surface><Surface><h2>Zephyr is in</h2><p className="stat-value">{present}<span className="stat-of"> / {guilds.length}</span></p><small className="muted">of your servers</small></Surface><Surface><h2>Uptime</h2><p className="stat-value">{formatUptime(bot?.uptime_s)}</p><small className="muted">{bot?.guild_count != null ? `${bot.guild_count} servers total` : 'Not reporting'}</small></Surface></WidgetGrid>
-    {stale && <Surface tier="thin" className="notice"><i className="dot unknown" aria-hidden /><p>Your server list may be out of date. <a href="/api/v1/auth/login?next=%2Fg">Refresh it</a>.</p></Surface>}
-    <div className="section-head"><SectionLabel>Your servers <span className="muted">({shown.length})</span></SectionLabel><a className="ios-button secondary small" href={inviteUrl}>Add Zephyr</a></div><div className="server-finder"><div className="search-field"><span className="lens" aria-hidden /><input className="search-input" aria-label="Search servers" value={term} onChange={event => setTerm(event.target.value)} placeholder="Search your servers…" /></div><label className="finder-select">Category<select value={preferences.guildCategory} onChange={event => patchPreferences({ guildCategory: event.target.value as GuildCategory })}>{(Object.keys(categoryLabels) as GuildCategory[]).map(key => <option key={key} value={key}>{categoryLabels[key]}</option>)}</select></label><label className="finder-select">Sort<select value={preferences.guildSort} onChange={event => patchPreferences({ guildSort: event.target.value as GuildSort })}>{(Object.keys(sortLabels) as GuildSort[]).map(key => <option key={key} value={key}>{sortLabels[key]}</option>)}</select></label><SegmentedControl values={['cards', 'list']} labels={{ cards: 'Cards', list: 'List' }} value={preferences.dashboardView} onChange={value => patchPreferences({ dashboardView: value as 'cards' | 'list' })} /></div>
-    {shown.length ? <div className={`server-grid ${preferences.dashboardView === 'list' ? 'server-list-view' : ''}`}>{shown.map(guild => <ServerCard key={guild.id} guild={guild} pinned={pins.includes(guild.id)} onPin={() => togglePin(guild.id)} onVisit={() => visit(guild.id)} />)}</div> : <Surface tier="thin"><p>No servers match this search.</p><p className="muted">Try a different category or clear the search.</p></Surface>}</main>
+  const showAll = () => { setTerm(''); patchPreferences({ guildCategory: 'all' }) }
+
+  return <main className="page">
+    <PageHeader title="Your servers" subtitle="The Discord servers you own or manage."><a className="button primary" href={inviteUrl}><Icon name="plus" size={20} />Add Zephyr to a server</a></PageHeader>
+    <BotLine />
+    {stale && <Notice tone="warn">This list may be out of date. <a className="text-link" href="/api/v1/auth/login?next=%2Fg">Refresh it from Discord</a></Notice>}
+    {guilds.length === 0
+      ? <EmptyState icon="servers" title="No servers to manage yet">You need to own a server, or have Discord’s “Manage Server” permission in one. If you were just given it, sign out and in again.</EmptyState>
+      : <>
+        <div className="finder">
+          <SearchField label="Search your servers" placeholder="Search your servers" value={term} onChange={setTerm} />
+          <label className="finder-sort"><span className="sr-only">Order</span><select className="input" value={sort} onChange={event => patchPreferences({ guildSort: event.target.value as GuildSort })}>{Object.entries(SORT_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+          <SegmentedControl label="Show as" values={['cards', 'list']} labels={{ cards: 'Cards', list: 'List' }} value={view} onChange={value => patchPreferences({ dashboardView: value as 'cards' | 'list' })} />
+        </div>
+        {categories.length > 1 && <div className="actions" role="group" aria-label="Filter">{categories.map(key => <button key={key} type="button" className="pill" aria-pressed={key === category} onClick={() => patchPreferences({ guildCategory: key })}>{CATEGORY_LABELS[key]} <span className="tnum">{count(key)}</span></button>)}</div>}
+        <p className="sr-only" role="status">{shown.length} shown</p>
+        {shown.length > 0
+          ? <ul className={view === 'list' ? 'servers list' : 'servers cards'}>{shown.map(guild => <Server key={guild.id} guild={guild} pinned={pins.includes(guild.id)} onPin={() => togglePin(guild.id)} />)}</ul>
+          : <EmptyState icon="search" title={search ? `No server matches “${term.trim()}”` : 'No servers in this filter'} action={<Button variant="secondary" small onClick={showAll}>Show all servers</Button>} />}
+      </>}
+    {guilds.some(guild => guild.bot_present === null) && <p className="muted">Zephyr hasn’t reported which servers it is in. This usually fixes itself in a minute.</p>}
+  </main>
 }
+
