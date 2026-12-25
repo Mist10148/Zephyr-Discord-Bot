@@ -22,9 +22,11 @@ export function GuildLayout() {
 
   // Being signed in without access is not being signed out, so this never redirects.
   if (denied) return <NoAccess error={guild.error} />
+  // Keyed, so nothing half-done in one server (a removal waiting on Undo, unsaved
+  // settings) is carried into the next.
   return <>
     <GuildBar guildId={guildId} />
-    <Suspense fallback={<main className="page"><Skeleton title /></main>}><Outlet /></Suspense>
+    <Suspense fallback={<main className="page"><Skeleton title /></main>}><Outlet key={guildId} /></Suspense>
   </>
 }
 

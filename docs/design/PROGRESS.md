@@ -39,6 +39,7 @@ Before any code change: lint and type check clean, 26 frontend tests and 1,011 P
 | servers | Pass | 45 passed | 1,011 passed | Every user type and bot state, cards and list, 320 to 1600 px, 3 palettes |
 | music | Pass | 53 passed | 1,011 passed | Playing, paused, offline, effects, undo, moves without dragging, playlist sheets, 320 to 1600 px, 3 palettes |
 | manage | Pass | 61 passed | 1,011 passed | Lists, empty and offline states, every dialog, failed load, 320 to 1600 px, 3 palettes, light and dark |
+| polish | Pass | 66 passed | 1,011 passed | Every page at 320, 390 and 1280 px, light and dark, at 110% text; every main task from start to finish by mouse, touch or keyboard; contrast in 3 palettes. Not tried with a real screen reader |
 
 ## Branch plan (approved by the user on 25 Dec 2026)
 
@@ -53,7 +54,7 @@ Each branch starts from `design_prototype`, is tested, then merged back with `--
 | 5 | `design/servers` | Server list and overview, names instead of IDs | Merged |
 | 6 | `design/music` | Two columns, player, add a song, queue with Undo, sound effects, playlists | Merged |
 | 7 | `design/manage` | Weather alerts, AI, server settings, activity log, my AI history | Merged |
-| 8 | `design/polish` | Motion, speed, final accessibility and long-text checks, code cleanup and review, docs | Not started |
+| 8 | `design/polish` | Motion, speed, final accessibility and long-text checks, code cleanup and review, docs | Merged |
 
 ## Previews
 

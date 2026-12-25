@@ -41,7 +41,7 @@ Zephyr started life as a single 3,000-line script and was rebuilt into a maintai
 | Music sources | [`yt-dlp`](https://github.com/yt-dlp/yt-dlp), [`spotipy`](https://spotipy.readthedocs.io/) (Spotify Web API) |
 | Audio | **FFmpeg**, **Opus**, [`gTTS`](https://gtts.readthedocs.io/) |
 | Weather data | [Open-Meteo](https://open-meteo.com/) (primary), [OpenWeatherMap](https://openweathermap.org/api) (fallback) |
-| Website | **Flask** + **React 19**, TypeScript, Vite, Tailwind v4, TanStack Query, Motion, dnd-kit |
+| Website | **Flask** + **React 19**, TypeScript, Vite, Tailwind v4, TanStack Query, dnd-kit |
 | Persistence | **SQLAlchemy 2.0** + **Alembic** (SQLite by default, Postgres in production) |
 | Bot ↔ web | **Redis** snapshots and pub/sub |
 | Config | [`python-dotenv`](https://pypi.org/project/python-dotenv/) |

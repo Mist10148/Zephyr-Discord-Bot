@@ -53,9 +53,10 @@ export function runToastAction(id: number) { drop(id)?.action?.onClick() }
 /** Hovering or focusing a toast stops its clock, so nobody has to race it. */
 export function pauseToast(id: number) {
   const timer = timers.get(id)
-  if (!timer) return
+  // Already stopped: hovering and then focusing must not take the time off twice.
+  if (!timer?.handle) return
   window.clearTimeout(timer.handle)
-  timers.set(id, { ...timer, left: Math.max(1000, timer.left - (Date.now() - timer.startedAt)) })
+  timers.set(id, { ...timer, handle: 0, left: Math.max(1000, timer.left - (Date.now() - timer.startedAt)) })
 }
 export function resumeToast(id: number) {
   const timer = timers.get(id)

@@ -4,24 +4,15 @@ import { ConfirmSheet } from '../components/ConfirmSheet'
 import { ErrorNote } from '../components/ErrorNote'
 import { Button, EmptyState, Field, IconButton, ListGroup, ListRow, PageHeader, SegmentedControl, Sheet, Skeleton, Toggle } from '../components/ui'
 import { api } from '../lib/api'
-import { channelName, useGuildId } from '../lib/guild'
+import { ALERT_KINDS, alertName, channelName, useGuildId } from '../lib/guild'
 import { haptic } from '../lib/haptics'
 import { useGuildMeta } from '../lib/player'
 import type { Units } from '../lib/preferences'
 import { useTheme } from '../lib/theme-context'
 import { timeZones, when } from '../lib/time'
 import { toast } from '../lib/toast'
+import { clockLabel } from '../lib/weather'
 import type { SubKind, SubPreview, WeatherSub, WeatherSubList } from '../types/api'
-
-const KINDS: Record<SubKind, { label: string; help: string }> = {
-  daily: { label: 'Daily forecast', help: 'Posted once a day, at a time you pick.' },
-  severe: { label: 'Severe weather', help: 'Posted only when strong wind, rain, heat or a storm is coming.' },
-  class_suspension: { label: 'Class suspension', help: 'Posted when heat or cold may suspend classes. It’s Zephyr’s estimate, not an official order.' },
-}
-const kindLabel = (sub: WeatherSub) => KINDS[sub.kind]?.label ?? sub.kind_label
-
-/** "06:00" on the wall there, whatever clock the reader uses. */
-function clock(time: string) { const [hour, minute] = time.split(':').map(Number); return new Date(2000, 0, 1, hour, minute).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) }
 
 export function GuildWeatherAlerts() {
   const guildId = useGuildId()
@@ -41,7 +32,7 @@ export function GuildWeatherAlerts() {
       if (previous) client.setQueryData<WeatherSubList>(key, { ...previous, subscriptions: previous.subscriptions.map(item => item.id === sub.id ? { ...item, enabled } : item) })
       return { previous }
     },
-    onSuccess: (_result, { sub, enabled }) => toast(`${kindLabel(sub)} for ${sub.location} ${enabled ? 'is on' : 'is paused. Its settings are kept'}`),
+    onSuccess: (_result, { sub, enabled }) => toast(`${alertName(sub)} for ${sub.location} ${enabled ? 'is on' : 'is paused. Its settings are kept'}`),
     onError: (error, _values, context) => { if (context?.previous) client.setQueryData(key, context.previous); toast(error.message, { tone: 'error' }) },
     onSettled: () => client.invalidateQueries({ queryKey: key }),
   })
@@ -57,17 +48,17 @@ export function GuildWeatherAlerts() {
     {subs.isPending && <Skeleton />}
     {subs.error && !list && <ErrorNote error={subs.error} onRetry={() => subs.refetch()} />}
     {list?.length === 0 && <EmptyState icon="bell" title="No alerts yet" action={add}>Get the forecast every morning, or hear only when storms, heavy rain or heat are coming.</EmptyState>}
-    {list && list.length > 0 && <ListGroup>{list.map(sub => <ListRow key={sub.id} label={`${kindLabel(sub)} for ${sub.location}`} detail={<>
-      {sub.schedule_local_time ? `Every day at ${clock(sub.schedule_local_time)}, ` : 'When needed, '}in {channelName(meta.data?.channels, sub.channel_id)}. {sub.tz.replace(/_/g, ' ')} time, {sub.units === 'metric' ? '°C' : '°F'}.{sub.last_run_at && ` Last posted: ${when(sub.last_run_at)}.`}</>}>
+    {list && list.length > 0 && <ListGroup>{list.map(sub => <ListRow key={sub.id} label={`${alertName(sub)} for ${sub.location}`} detail={<>
+      {sub.schedule_local_time ? `Every day at ${clockLabel(`2000-01-01T${sub.schedule_local_time}`)}, ` : 'When needed, '}in {channelName(meta.data?.channels, sub.channel_id)}. {sub.tz.replace(/_/g, ' ')} time, {sub.units === 'metric' ? '°C' : '°F'}.{sub.last_run_at && ` Last posted: ${when(sub.last_run_at)}.`}</>}>
       <span className="alert-state">{sub.enabled ? 'On' : 'Paused'}</span>
-      <Toggle label={`${kindLabel(sub)} for ${sub.location}`} checked={sub.enabled} onChange={enabled => { haptic(15); toggle.mutate({ sub, enabled }) }} />
-      <Button variant="secondary" small aria-label={`Preview ${kindLabel(sub)} for ${sub.location}`} onClick={() => setPreviewing(sub)}>Preview</Button>
-      <IconButton icon="trash" label={`Delete ${kindLabel(sub)} for ${sub.location}`} onClick={() => { remove.reset(); setDeleting(sub) }} />
+      <Toggle label={`${alertName(sub)} for ${sub.location}`} checked={sub.enabled} onChange={enabled => { haptic(15); toggle.mutate({ sub, enabled }) }} />
+      <Button variant="secondary" small aria-label={`Preview ${alertName(sub)} for ${sub.location}`} onClick={() => setPreviewing(sub)}>Preview</Button>
+      <IconButton icon="trash" label={`Delete ${alertName(sub)} for ${sub.location}`} onClick={() => { remove.reset(); setDeleting(sub) }} />
     </ListRow>)}</ListGroup>}
 
     <Sheet open={creating} onOpenChange={setCreating} title="Add an alert">{subs.data && <CreateForm guildId={guildId} kinds={subs.data.kinds} onCancel={() => setCreating(false)} onDone={() => { setCreating(false); client.invalidateQueries({ queryKey: key }) }} />}</Sheet>
     <Sheet open={previewing !== null} onOpenChange={() => setPreviewing(null)} title="What Zephyr would post now">{previewing && <Preview guildId={guildId} sub={previewing} />}</Sheet>
-    <ConfirmSheet open={deleting !== null} onOpenChange={() => setDeleting(null)} title="Delete this alert?" description={deleting ? `Zephyr stops posting the ${kindLabel(deleting).toLowerCase()} alert for ${deleting.location}. To stop it for a while, switch it off instead.` : ''} confirmLabel="Delete alert" pendingLabel="Deleting…" pending={remove.isPending} error={remove.error} onConfirm={() => { if (deleting) remove.mutate(deleting) }} />
+    <ConfirmSheet open={deleting !== null} onOpenChange={() => setDeleting(null)} title="Delete this alert?" description={deleting ? `Zephyr stops posting the ${alertName(deleting).toLowerCase()} alert for ${deleting.location}. To stop it for a while, switch it off instead.` : ''} confirmLabel="Delete alert" pendingLabel="Deleting…" pending={remove.isPending} error={remove.error} onConfirm={() => { if (deleting) remove.mutate(deleting) }} />
   </main>
 }
 
@@ -106,7 +97,7 @@ function CreateForm({ guildId, kinds, onCancel, onDone }: { guildId: string; kin
   const submit = (event: FormEvent) => { event.preventDefault(); if (ready) { haptic(15); create.mutate() } }
 
   return <form className="stack" onSubmit={submit}>
-    <fieldset className="choices"><legend>What to post</legend>{kinds.map(item => <label key={item} className="choice"><input type="radio" name="kind" checked={kind === item} onChange={() => setKind(item)} /><span><b>{KINDS[item].label}</b><span className="muted">{KINDS[item].help}</span></span></label>)}</fieldset>
+    <fieldset className="choices"><legend>What to post</legend>{kinds.map(item => <label key={item} className="choice"><input type="radio" name="kind" checked={kind === item} onChange={() => setKind(item)} /><span><b>{ALERT_KINDS[item].label}</b><span className="muted">{ALERT_KINDS[item].help}</span></span></label>)}</fieldset>
     <Field label="City">{props => <input {...props} className="input" value={location} placeholder="Iloilo City" onChange={event => setLocation(event.target.value)} />}</Field>
     {/* Channels Zephyr cannot post in are left out rather than shown and rejected
         later: an alert pointed at one fails silently forever. */}

@@ -5,8 +5,11 @@ to be picked up and implemented directly.
 
 Read [DESIGN.md](DESIGN.md) for the design-system rules and [SCREENS.md](SCREENS.md) for
 what each screen currently contains. **Every item here must respect the rules in
-DESIGN.md** — tokens not literals, `data-glass` on frosted surfaces, hooks in `.ts`
-files, specs in `test/` not `src/`, and any new primitive added to `/kitchen-sink`.
+DESIGN.md**: colors only in `theme.css`, hooks in `.ts` files, specs in `test/` not `src/`,
+and any new shared part added to `/kitchen-sink`.
+
+The December 2026 redesign closed most of phases 9 to 12. The text of each item is kept as it
+was written, so file paths in finished items may be gone.
 
 **Effort key:** S = under an hour · M = half a day · L = a day or more
 **Backend:** ✅ = the API already returns everything needed · ⚠️ = needs Flask/bot work
@@ -27,12 +30,12 @@ no feedback, machine values shown raw, and a layout that only really works at ph
 |---|---|---|
 | A–F | Surface unused API data, code-splitting, PWA, a11y basics | Shipped, except **A3**, **F4**, **E5** |
 | 8 | UX correctness — dead and misbehaving controls | Shipped |
-| **9** | **Feedback layer and display vocabulary** | **Not started** |
-| **10** | **Layout, density and loading states** | **Not started** |
-| **11** | **Navigation and information architecture** | **Not started** |
-| **12** | **Public site layer** | **Not started** |
+| 9 | Feedback layer and display vocabulary | Done in the redesign |
+| 10 | Layout, density and loading states | Done in the redesign |
+| 11 | Navigation and information architecture | Done in the redesign |
+| **12** | **Public site layer** | **Partly done.** 12.4 is done. 12.1: Home has the button, but it goes through sign-in. 12.3: page titles are done, link previews are not. 12.2, 12.5, 12.6 and 12.7 are open |
 
-**Phase 8 has shipped.** Start with 9.1, the toast host.
+Start with 12.2, which blocks Discord verification.
 
 ---
 
@@ -457,14 +460,11 @@ widened deliberately.
 ## Suggested order
 
 1. ~~**Phase 8** — the six correctness bugs.~~ Shipped.
-2. **9.1** — the toast host. Everything after it gets to use it, and 8.4 wants it.
-3. **9.2–9.6** — units and vocabulary; the cheapest visible quality gain in the app.
-4. **10.1** — the list measure cap. One rule, fixes every screen on desktop.
-5. **11.1–11.4** — four S-sized IA fixes.
-6. **12.1–12.4** — the public layer. 12.2 blocks Discord verification, so start it before
-   you need it.
-7. **10.2, 10.3, 11.5, 12.5–12.7** — by appetite.
-8. **A3, F4, E5** — the three original backend items, still open.
+2. ~~**9.1–11.5**: feedback, layout and navigation.~~ Done in the redesign.
+3. **12.2**: privacy and terms. Discord verification needs them.
+4. **12.1**, the invite link for visitors, and the link previews left in **12.3**.
+5. **12.5–12.7**, by appetite.
+6. **A3, F4, E5** — the three original backend items, still open.
 
 ---
 

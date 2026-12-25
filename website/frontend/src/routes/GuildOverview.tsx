@@ -7,8 +7,9 @@ import { ButtonLink, Notice, Skeleton, Slab, Status } from '../components/ui'
 import { restingUntil, useAIUsage } from '../lib/ai'
 import { api } from '../lib/api'
 import { useMe } from '../lib/auth'
-import { channelName, moduleName, nameOf, useGuild, useGuildId } from '../lib/guild'
+import { alertName, channelName, moduleName, nameOf, useGuild, useGuildId } from '../lib/guild'
 import { useGuildMeta, usePlayer } from '../lib/player'
+import { clockLabel } from '../lib/weather'
 import type { GuildOverview as Overview, WeatherSubList } from '../types/api'
 
 const ALERTS_SHOWN = 4
@@ -63,7 +64,7 @@ function Alerts({ guildId }: { guildId: string }) {
     {subs.isPending && <Skeleton shape="text" />}
     {subs.error && !subs.data && <ErrorNote error={subs.error} onRetry={() => subs.refetch()} />}
     {subs.data && <p className="muted">{list.length === 0 ? 'None yet. Zephyr can post the forecast each morning, or warn you about storms and heat.' : `${on} on${on < list.length ? `, ${list.length - on} paused` : ''}`}</p>}
-    {list.length > 0 && <ul className="list">{list.slice(0, ALERTS_SHOWN).map(sub => <li key={sub.id} className="row"><span className="row-text"><span className="row-label">{sub.kind_label}</span><span className="row-detail">{sub.location}{sub.schedule_local_time && ` at ${sub.schedule_local_time}`}, posts in {channelName(meta.data?.channels, sub.channel_id)}</span></span>{!sub.enabled && <span className="tag">Paused</span>}</li>)}</ul>}
+    {list.length > 0 && <ul className="list">{list.slice(0, ALERTS_SHOWN).map(sub => <li key={sub.id} className="row"><span className="row-text"><span className="row-label">{alertName(sub)}</span><span className="row-detail">{sub.location}{sub.schedule_local_time && ` at ${clockLabel(`2000-01-01T${sub.schedule_local_time}`)}`}, posts in {channelName(meta.data?.channels, sub.channel_id)}</span></span>{!sub.enabled && <span className="tag">Paused</span>}</li>)}</ul>}
     <Link className="text-link go" to={`/g/${guildId}/weather-alerts`}>{list.length ? 'Manage alerts' : 'Set up an alert'}</Link>
   </section>
 }
@@ -77,7 +78,7 @@ function SettingsCard({ guild: g, named }: { guild: Overview; named: boolean }) 
     {g.defaults_applied && <p className="muted">Nobody has changed these yet, so they are Zephyr’s defaults.</p>}
     <dl className="facts">
       <div><dt>Starting volume</dt><dd>{g.default_volume}%</dd></div>
-      <div><dt>Who controls music</dt><dd>{g.dj_role_id ? `@${nameOf(meta.data?.roles, g.dj_role_id, unknown)}`.replace(/^@(?=Loading|Name not)/, '') : 'Anyone in the call'}</dd></div>
+      <div><dt>Who controls music</dt><dd>{g.dj_role_id ? `@${nameOf(meta.data?.roles, g.dj_role_id, unknown)}`.replace(/^@(?=Loading|Name not)/, '') : 'Anyone in the voice channel'}</dd></div>
       <div><dt>Music commands in</dt><dd>{g.music_channel_ids.length === 0 ? 'Any channel' : channels.length ? channels.map(name => `#${name}`).join(', ') : `${g.music_channel_ids.length} channel${g.music_channel_ids.length === 1 ? '' : 's'}`}</dd></div>
       <div><dt>Switched on</dt><dd>{g.enabled_cogs.length ? g.enabled_cogs.map(moduleName).join(', ') : 'Nothing'}</dd></div>
     </dl>

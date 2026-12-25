@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
 import { api } from './api'
-import type { GuildOverview } from '../types/api'
+import type { GuildOverview, SubKind, WeatherSub } from '../types/api'
 
 // Shared by the server bar and every server page, so they cost one request.
 // No polling: settings are static, and the player snapshot is polled on its own.
@@ -33,3 +33,10 @@ export function languageName(locale: string) {
  *  the honest text is that the name is unknown, never the 18-digit id. */
 export function channelName(channels: { id: string; name: string }[] | undefined, id: string) { const name = nameOf(channels, id, ''); return name ? `#${name}` : 'a channel we can’t name right now' }
 export function nameOf(list: { id: string; name: string }[] | undefined, id: string, missing: string) { return list?.find(item => item.id === id)?.name ?? missing }
+
+export const ALERT_KINDS: Record<SubKind, { label: string; help: string }> = {
+  daily: { label: 'Daily forecast', help: 'Posted once a day, at a time you pick.' },
+  severe: { label: 'Severe weather', help: 'Posted only when strong wind, rain, heat or a storm is coming.' },
+  class_suspension: { label: 'Class suspension', help: 'Posted when heat or cold may suspend classes. It’s Zephyr’s estimate, not an official order.' },
+}
+export function alertName(sub: WeatherSub) { return ALERT_KINDS[sub.kind]?.label ?? sub.kind_label }
