@@ -1,7 +1,7 @@
 # Redesign progress
 
-**Stage:** 1 of 2, deciding the design. No app code has changed.
-**Next:** the user approves the branch plan below (stop 2). Then start `design/foundation`.
+**Stage:** 2 of 2, building.
+**Next:** finish the first branch below that is not merged.
 
 ## Done
 
@@ -12,7 +12,7 @@
 - [x] Reviewed the running site
 - [x] Three previews shown (they live outside git)
 - [x] Direction picked (stop 1): Iloilo afternoon with Habagat's Weather layout
-- [ ] Branch plan approved (stop 2)
+- [x] Branch plan approved (stop 2)
 
 ## Measured before the redesign
 
@@ -30,7 +30,7 @@
 
 Lint, type check, frontend tests and Python tests. They run with the first code branch.
 
-## Branch plan (waiting for approval)
+## Branch plan (approved by the user on 25 Dec 2026)
 
 Each branch starts from `design_prototype`, is tested, then merged back with `--no-ff` before the next one starts.
 

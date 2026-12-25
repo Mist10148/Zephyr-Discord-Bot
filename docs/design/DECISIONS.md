@@ -39,7 +39,7 @@
 - Weather: the drawing sits in the main block. Rain and feels-like charts are on the left, current details and the week on the right.
 - The song slider looks like a radio dial in dark mode only.
 - Drawings change with the weather group: sun, cloud, rain, storm, fog, snow.
-- Proposed with the branch plan, not yet confirmed: the woven "Z" mark, and calling the audit log "Activity" in the menu. Its address stays the same.
+- Approved with the branch plan (User): the woven "Z" mark, and calling the audit log "Activity" in the menu. Its address stays the same.
 
 ## Content
 
