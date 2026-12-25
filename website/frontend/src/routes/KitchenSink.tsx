@@ -1,3 +1,4 @@
+import { usePageTitle } from '../lib/title'
 import { useState } from 'react'
 import { useTheme } from '../lib/theme-context'
 import { toast } from '../lib/toast'
@@ -13,6 +14,7 @@ const PALETTES = { warm: 'Warm', twilight: 'Twilight', forest: 'Forest' }
 // Every shared part on one page, in the palette and theme that are set. A part that
 // is not here is one nobody will notice breaking, so add each new one.
 export function KitchenSink() {
+  usePageTitle('Shared parts')
   const { theme, preferences, patchPreferences } = useTheme()
   const [segment, setSegment] = useState('off')
   const [on, setOn] = useState(true)

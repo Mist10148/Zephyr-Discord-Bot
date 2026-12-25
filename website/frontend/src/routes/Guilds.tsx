@@ -1,3 +1,4 @@
+import { usePageTitle } from '../lib/title'
 import { useDeferredValue, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
@@ -25,6 +26,7 @@ function ServerCard({ guild, pinned, onPin, onVisit }: { guild: MeGuild; pinned:
 }
 
 export function Guilds() {
+  usePageTitle('Your servers')
   const me = useMe(); const logout = useLogout(); const navigate = useNavigate(); const { preferences, patchPreferences } = useTheme(); const [term, setTerm] = useState(''); const search = useDeferredValue(term); const [pins, setPins] = useState(() => readIds(PINS_KEY)); const [recents, setRecents] = useState(() => readIds(RECENTS_KEY))
   const status = useQuery({ queryKey: ['status'], queryFn: () => api<Status>('/status') }); const { user, guilds, invite_url: inviteUrl, guilds_stale: stale } = me.data!; const bot = status.data?.bot; const name = user.global_name ?? user.username; const present = guilds.filter(guild => guild.bot_present === true).length
   const shown = useMemo(() => guilds.filter(guild => guild.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())).filter(guild => matchesCategory(guild, preferences.guildCategory, pins)).sort((a, b) => {

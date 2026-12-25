@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/api'
 import type { AIHistoryConversation, AIHistoryDetail, AIHistoryMessage, AIMessageRevision, AIUsage, Persona } from '../types/api'
 import { ErrorNote } from '../components/ErrorNote'
-import { GuildShell } from '../components/GuildNav'
 import { ConfirmSheet } from '../components/ConfirmSheet'
 import { BackLink, Surface, IconButton, LargeTitleHeader, ListGroup, ListRow, Button, SectionLabel, Sheet, Skeleton } from '../components/legacy'
 
@@ -52,7 +51,7 @@ export function GuildAI() {
   if (personas.isPending || memories.isPending) return <main className="legacy app"><Skeleton lines={7} /></main>
   if (personas.error || memories.error) return <main className="legacy app"><LargeTitleHeader title="AI" /><ErrorNote error={personas.error ?? memories.error} onRetry={refresh} /><BackLink to={`/g/${guildId}`}>Back to the server</BackLink></main>
 
-  return <main className="legacy app"><GuildShell guildId={guildId}>
+  return <main className="legacy app">
     <LargeTitleHeader
       title="AI"
       subtitle="Personas, quota and channel memory."
@@ -144,7 +143,7 @@ export function GuildAI() {
     <Sheet open={transcript !== null} onOpenChange={open => !open && setTranscript(null)} label="Channel memory transcript">{transcript && <Transcript guildId={guildId} memory={transcript} />}</Sheet>
 
     <BackLink to={`/g/${guildId}`}>Back to the server</BackLink>
-  </GuildShell></main>
+  </main>
 }
 
 function PersonaEditor({ guildId, persona, onDone }: { guildId: string; persona: Persona; onDone(): void }) {

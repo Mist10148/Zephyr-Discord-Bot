@@ -4,7 +4,6 @@ import { api } from '../lib/api'
 import { groupByDay, timeOfDay } from '../lib/audit-groups'
 import type { AuditEntry, AuditPage } from '../types/api'
 import { ErrorNote } from '../components/ErrorNote'
-import { GuildShell } from '../components/GuildNav'
 import { BackLink, Surface, LargeTitleHeader, ListGroup, Button, SectionLabel, Skeleton } from '../components/legacy'
 
 // Actions are recorded as dotted machine strings (`player.skip`, `ai.persona.create`);
@@ -63,7 +62,7 @@ export function GuildAudit() {
   // straddles a pagination boundary stays one group rather than two.
   const groups = groupByDay(entries)
 
-  return <main className="legacy app"><GuildShell guildId={guildId}>
+  return <main className="legacy app">
     <LargeTitleHeader title="Audit log" subtitle="Who changed what in this server, and from where." />
     {groups.length === 0
       ? <Surface tier="thin"><p className="muted">Nothing has been changed here yet. Settings edits and player actions from the dashboard show up here.</p></Surface>
@@ -77,5 +76,5 @@ export function GuildAudit() {
       </Button>
     </div>}
     <BackLink to={`/g/${guildId}`}>Back to the server</BackLink>
-  </GuildShell></main>
+  </main>
 }

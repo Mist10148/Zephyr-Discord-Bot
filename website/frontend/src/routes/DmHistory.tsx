@@ -1,3 +1,4 @@
+import { usePageTitle } from '../lib/title'
 import { useDeferredValue, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/api'
@@ -11,6 +12,7 @@ import { BackLink, Surface, LargeTitleHeader, ListGroup, ListRow, Button, Sectio
 export const MAX_SUMMARY_CHARS = 3000
 
 export function DmHistory() {
+  usePageTitle('My AI history')
   const client = useQueryClient()
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState<AIHistoryConversation | null>(null)

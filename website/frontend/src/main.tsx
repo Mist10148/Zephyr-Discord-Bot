@@ -9,5 +9,6 @@ import { ThemeProvider } from './lib/theme'
 import './styles/theme.css'
 import './styles/legacy.css'
 import './styles/ui.css'
+import './styles/shell.css'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><ThemeProvider><QueryClientProvider client={queryClient}><BrowserRouter><App /></BrowserRouter></QueryClientProvider></ThemeProvider></StrictMode>)
