@@ -1,12 +1,16 @@
-import { usePageTitle } from '../lib/title'
 import { useDeferredValue, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api } from '../lib/api'
-import type { AIHistoryConversation, AIHistoryDetail, AIHistoryMessage, AIMessageRevision } from '../types/api'
-import { ErrorNote } from '../components/ErrorNote'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ConfirmSheet } from '../components/ConfirmSheet'
+import { ErrorNote } from '../components/ErrorNote'
+import { Transcript } from '../components/Transcript'
+import { Button, EmptyState, Field, IconButton, ListGroup, ListRow, PageHeader, SearchField, Sheet, Skeleton } from '../components/ui'
+import { savedAmount, useHistory } from '../lib/ai-history'
+import { api } from '../lib/api'
 import { buildTranscriptMarkdown, downloadText } from '../lib/export'
-import { BackLink, Surface, LargeTitleHeader, ListGroup, ListRow, Button, SectionLabel, Sheet, Skeleton } from '../components/legacy'
+import { when } from '../lib/time'
+import { usePageTitle } from '../lib/title'
+import { toast } from '../lib/toast'
+import type { AIHistoryConversation } from '../types/api'
 
 // Keep in step with MAX_SUMMARY_CHARS in zephyr/db/ai.py.
 export const MAX_SUMMARY_CHARS = 3000
@@ -15,60 +19,52 @@ export function DmHistory() {
   usePageTitle('My AI history')
   const client = useQueryClient()
   const [search, setSearch] = useState('')
-  const [selected, setSelected] = useState<AIHistoryConversation | null>(null)
-  const [purging, setPurging] = useState<string | null>(null)
-  const deferredSearch = useDeferredValue(search)
-  const history = useQuery({
-    queryKey: ['dm-history', deferredSearch],
-    queryFn: () => api<{ entries: AIHistoryConversation[]; next_cursor: number | null }>(`/me/ai/history${deferredSearch.trim() ? `?q=${encodeURIComponent(deferredSearch.trim())}` : ''}`),
+  const [reading, setReading] = useState<AIHistoryConversation | null>(null)
+  const [deleting, setDeleting] = useState<AIHistoryConversation | null>(null)
+  const term = useDeferredValue(search.trim())
+  const history = useHistory(['dm-history'], '/me/ai/history', { q: term })
+  const remove = useMutation({
+    mutationFn: (item: AIHistoryConversation) => api<void>(`/me/ai/history/${item.channel_id}`, { method: 'DELETE' }),
+    onSuccess: () => { setDeleting(null); setReading(null); toast('Conversation deleted'); client.invalidateQueries({ queryKey: ['dm-history'] }) },
   })
-  const purge = useMutation({
-    mutationFn: (channelId: string) => api<void>(`/me/ai/history/${channelId}`, { method: 'DELETE' }),
-    onSuccess: () => { setPurging(null); setSelected(null); client.invalidateQueries({ queryKey: ['dm-history'] }) },
-  })
+  const entries = history.data?.pages.flatMap(page => page.entries) ?? []
 
-  if (history.isPending) return <main className="legacy app"><Skeleton lines={6} /></main>
-  if (history.error) return <main className="legacy app"><LargeTitleHeader title="My AI history" /><ErrorNote error={history.error} onRetry={() => history.refetch()} /></main>
+  return <main className="page narrow">
+    <PageHeader title="My AI history" subtitle="What Zephyr remembers from your private messages with it. Only you can see this, not the people who manage your servers." />
+    {(entries.length > 0 || search) && <SearchField label="Search your messages" value={search} onChange={setSearch} />}
+    {history.isPending && <Skeleton />}
+    {history.error && !history.data && <ErrorNote error={history.error} onRetry={() => history.refetch()} />}
+    {history.data && entries.length === 0 && (term ? <EmptyState icon="search" title={`Nothing matches “${term}”`} /> : <EmptyState icon="chat" title="Nothing saved yet">Send Zephyr a direct message in Discord and the conversation shows up here.</EmptyState>)}
+    {entries.length > 0 && <ListGroup>{entries.map(item => <ListRow key={item.channel_id} label="Private chat with Zephyr" detail={`${item.updated_at ? `Last used: ${when(item.updated_at)}. ` : ''}${savedAmount(item)}`}>
+      <Button variant="secondary" small onClick={() => setReading(item)}>Open</Button>
+      <IconButton icon="trash" label="Delete this conversation" onClick={() => { remove.reset(); setDeleting(item) }} />
+    </ListRow>)}</ListGroup>}
+    {history.hasNextPage && <Button variant="secondary" disabled={history.isFetchingNextPage} onClick={() => history.fetchNextPage()}>{history.isFetchingNextPage ? 'Loading…' : 'Show older'}</Button>}
 
-  return <main className="legacy app"><div className="page-narrow">
-    <LargeTitleHeader title="My AI history" subtitle="Your private conversations with Zephyr." note="Only you can access these conversations. Server managers cannot see your DM history." />
-    <Surface tier="thin" className="form-card"><label className="field"><span>Search retained messages</span><input className="text-input full" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search your DM history" /></label><p className="muted">Compaction may remove older messages while keeping a summary.</p></Surface>
-    <SectionLabel>Conversations</SectionLabel>
-    <ListGroup>{history.data?.entries.length
-      ? history.data.entries.map(conversation => <ListRow key={conversation.channel_id} label={`DM conversation ${conversation.channel_id}`} detail={`${conversation.message_count} retained messages · ${conversation.token_count.toLocaleString()} tokens`}><span className="row-actions"><Button variant="secondary" className="small" onClick={() => setSelected(conversation)}>View</Button><Button variant="danger" className="small" onClick={() => setPurging(conversation.channel_id)}>Purge</Button></span></ListRow>)
-      : <ListRow label={search ? 'No matching conversations' : 'No retained DM history'} detail="Your conversations with Zephyr will appear here." />}</ListGroup>
-    {purge.error && <ErrorNote error={purge.error} onRetry={() => purge.reset()} />}
-    <ConfirmSheet open={purging !== null} onOpenChange={open => !open && setPurging(null)} title="Purge DM history" description="Delete this private conversation from the database and Zephyr's working memory? This cannot be undone." confirmLabel="Purge conversation" pending={purge.isPending} onConfirm={() => purging && purge.mutate(purging)} />
-    <Sheet open={selected !== null} onOpenChange={open => !open && setSelected(null)} label="Private DM transcript">{selected && <DmTranscript conversation={selected} onPurge={() => setPurging(selected.channel_id)} />}</Sheet>
-    <BackLink to="/g">Back to servers</BackLink>
-  </div></main>
+    <Sheet wide open={reading !== null} onOpenChange={() => setReading(null)} title="Private chat with Zephyr">{reading && <Transcript path={`/me/ai/history/${reading.channel_id}`} personLabel="You" reason={{ edit: 'Personal dashboard edit', redact: 'Personal dashboard redaction' }}>{(detail, reload) => <>
+      <div className="actions"><Button variant="secondary" small icon="download" onClick={() => downloadText(`dm-${detail.channel_id}-${new Date().toISOString().slice(0, 10)}.md`, buildTranscriptMarkdown(detail))}>Download a copy</Button><Button variant="secondary" small icon="trash" className="destructive" onClick={() => { remove.reset(); setDeleting(reading) }}>Delete conversation</Button></div>
+      <Summary channelId={detail.channel_id} summary={detail.rolling_summary} onSaved={() => { reload(); client.invalidateQueries({ queryKey: ['dm-history'] }) }} />
+    </>}</Transcript>}</Sheet>
+    <ConfirmSheet open={deleting !== null} onOpenChange={() => setDeleting(null)} title="Delete this conversation?" description="Zephyr forgets it, and it can’t be brought back. Download a copy first if you want to keep it." confirmLabel="Delete conversation" pendingLabel="Deleting…" pending={remove.isPending} error={remove.error} onConfirm={() => { if (deleting) remove.mutate(deleting) }} />
+  </main>
 }
 
-function DmTranscript({ conversation, onPurge }: { conversation: AIHistoryConversation; onPurge(): void }) {
-  const [editingId, setEditingId] = useState<number | null>(null)
-  const [draft, setDraft] = useState('')
-  const [revisionId, setRevisionId] = useState<number | null>(null)
-  const [redacting, setRedacting] = useState<number | null>(null)
-  const detail = useQuery({ queryKey: ['dm-history-detail', conversation.channel_id], queryFn: () => api<AIHistoryDetail>(`/me/ai/history/${conversation.channel_id}`) })
-  const revisions = useQuery({ queryKey: ['dm-history-revisions', conversation.channel_id, revisionId], queryFn: () => api<{ revisions: AIMessageRevision[] }>(`/me/ai/history/${conversation.channel_id}/messages/${revisionId}/revisions`), enabled: revisionId !== null })
-  const update = useMutation({ mutationFn: ({ id, content, version }: { id: number; content: string; version: number }) => api<AIHistoryMessage>(`/me/ai/history/${conversation.channel_id}/messages/${id}`, { method: 'PATCH', body: { content, expected_version: version, reason: 'Personal dashboard edit' } }), onSuccess: () => { setEditingId(null); detail.refetch() } })
-  const redact = useMutation({ mutationFn: (id: number) => api<AIHistoryMessage>(`/me/ai/history/${conversation.channel_id}/messages/${id}/redact`, { method: 'POST', body: { reason: 'Personal dashboard redaction' } }), onSuccess: () => { setRedacting(null); detail.refetch() } })
-
-  if (detail.isPending) return <Skeleton lines={5} />
-  if (detail.error) return <ErrorNote error={detail.error} onRetry={() => detail.refetch()} />
-  return <><h2>Private DM</h2>{detail.data && <DmSummary channelId={conversation.channel_id} summary={detail.data.rolling_summary} onSaved={() => { detail.refetch() }} />}<div className="row-actions">{detail.data && <Button variant="secondary" className="small" onClick={() => downloadText(`dm-${conversation.channel_id}-${new Date().toISOString().slice(0, 10)}.md`, buildTranscriptMarkdown(detail.data))}>Download backup</Button>}<Button variant="danger" className="small" onClick={onPurge}>Purge conversation</Button></div>{detail.data?.messages.map(message => <article className="transcript-message" key={message.id}><b>{message.role}</b>{editingId === message.id ? <><textarea className="text-input full" rows={4} value={draft} onChange={event => setDraft(event.target.value)} /><div className="sheet-actions"><Button variant="secondary" onClick={() => setEditingId(null)}>Cancel</Button><Button disabled={!draft.trim() || update.isPending} onClick={() => update.mutate({ id: message.id, content: draft, version: message.version })}>Save edit</Button></div></> : <p>{message.content}</p>}<small>{message.tokens} tokens {message.edited_at ? ' · Edited' : ''} {message.created_at ? `· ${new Date(message.created_at).toLocaleString()}` : ''}</small>{editingId !== message.id && <div className="row-actions"><Button variant="secondary" className="small" onClick={() => { setEditingId(message.id); setDraft(message.content) }}>Edit</Button><Button variant="secondary" className="small" onClick={() => setRevisionId(message.id)}>Revisions</Button>{!message.redacted_at && <Button variant="danger" className="small" onClick={() => setRedacting(message.id)}>Redact</Button>}</div>}{revisionId === message.id && <div className="muted">{revisions.data?.revisions.map(revision => <p key={revision.id}>{revision.previous_content} → {revision.replacement_content}</p>)}</div>}</article>)}<ConfirmSheet open={redacting !== null} onOpenChange={open => !open && setRedacting(null)} title="Redact DM message" description="Replace this message with a redaction marker? Its revision remains recorded." confirmLabel="Redact message" pending={redact.isPending} onConfirm={() => redacting !== null && redact.mutate(redacting)} /></>
-}
-
-function DmSummary({ channelId, summary, onSaved }: { channelId: string; summary: string | null; onSaved(): void }) {
-  const client = useQueryClient()
-  const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState('')
+function Summary({ channelId, summary, onSaved }: { channelId: string; summary: string | null; onSaved(): void }) {
+  const [draft, setDraft] = useState<string | null>(null)
   const save = useMutation({
-    mutationFn: (text: string) => api<{ rolling_summary: string | null; token_count: number }>(`/me/ai/history/${channelId}/summary`, { method: 'PUT', body: { summary: text } }),
-    onSuccess: () => { setEditing(false); onSaved(); client.invalidateQueries({ queryKey: ['dm-history'] }) },
+    mutationFn: (text: string) => api(`/me/ai/history/${channelId}/summary`, { method: 'PUT', body: { summary: text } }),
+    onSuccess: () => { setDraft(null); toast('Summary saved', { tone: 'good' }); onSaved() },
   })
-  const tooLong = draft.trim().length > MAX_SUMMARY_CHARS
-
-  if (!editing) return <div className="transcript-message"><b>Summary of compacted messages</b><p className={summary ? undefined : 'muted'}>{summary || 'No summary yet.'}</p><small>Only the newest {MAX_SUMMARY_CHARS.toLocaleString()} characters are sent to Zephyr.</small><div className="row-actions"><Button variant="secondary" className="small" onClick={() => { setDraft(summary ?? ''); setEditing(true) }}>Edit summary</Button></div></div>
-  return <div className="transcript-message"><b>Edit summary</b><textarea className="text-input full" rows={8} value={draft} onChange={event => setDraft(event.target.value)} /><small>{draft.trim().length.toLocaleString()} / {MAX_SUMMARY_CHARS.toLocaleString()} characters{draft.trim() ? '' : ' · saving an empty summary clears it'}</small>{save.error && <ErrorNote error={save.error} onRetry={() => save.reset()} />}<div className="sheet-actions"><Button variant="secondary" onClick={() => { setEditing(false); save.reset() }}>Cancel</Button><Button disabled={tooLong || save.isPending} onClick={() => save.mutate(draft)}>Save summary</Button></div></div>
+  const length = draft?.trim().length ?? 0
+  const left = MAX_SUMMARY_CHARS - length
+  return <section aria-label="Summary"><h3>Summary</h3>
+    <p className="muted">Zephyr shortens older messages into this and reads it before it answers you.</p>
+    {draft === null
+      ? <><p className="message-text">{summary || 'No summary yet.'}</p><Button variant="text" small onClick={() => setDraft(summary ?? '')}>Edit summary</Button></>
+      : <div className="stack">
+        <Field label="Summary text" hint={left >= 0 ? `${left.toLocaleString()} characters left.${length ? '' : ' Saving it empty clears the summary.'}` : undefined} error={left < 0 ? `${(-left).toLocaleString()} characters too long.` : undefined}>{props => <textarea {...props} className="input" rows={8} value={draft} onChange={event => setDraft(event.target.value)} />}</Field>
+        {save.error && <ErrorNote error={save.error} title="The summary wasn’t saved" />}
+        <div className="actions"><Button small disabled={left < 0 || save.isPending} onClick={() => save.mutate(draft)}>{save.isPending ? 'Saving…' : 'Save summary'}</Button><Button small variant="secondary" onClick={() => { setDraft(null); save.reset() }}>Cancel</Button></div>
+      </div>}
+  </section>
 }

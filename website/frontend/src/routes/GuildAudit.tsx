@@ -1,80 +1,43 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { useParams } from 'react-router-dom'
+import { ErrorNote } from '../components/ErrorNote'
+import { Button, EmptyState, ListGroup, PageHeader, SectionHead, Skeleton } from '../components/ui'
+import { actionLabel, payloadFacts, sourceLabel } from '../lib/activity'
 import { api } from '../lib/api'
 import { groupByDay, timeOfDay } from '../lib/audit-groups'
-import type { AuditEntry, AuditPage } from '../types/api'
-import { ErrorNote } from '../components/ErrorNote'
-import { BackLink, Surface, LargeTitleHeader, ListGroup, Button, SectionLabel, Skeleton } from '../components/legacy'
+import { useGuildId } from '../lib/guild'
+import { useGuildMeta } from '../lib/player'
+import type { AuditEntry, AuditPage, GuildMeta } from '../types/api'
 
-// Actions are recorded as dotted machine strings (`player.skip`, `ai.persona.create`);
-// this is the one place they are shown to a human, so give them a readable label
-// rather than leaking the wire format into the UI.
-const ACTION_LABELS: Record<string, string> = {
-  'settings.update': 'Updated server settings',
-  'ai.persona.create': 'Created an AI persona',
-  'ai.persona.update': 'Edited an AI persona',
-  'ai.persona.delete': 'Deleted an AI persona',
-  'ai.persona.default': 'Changed the default persona',
-  'ai.memory.purge': 'Purged channel memory',
-  'weather_sub.create': 'Added a weather subscription',
-  'weather_sub.update': 'Edited a weather subscription',
-  'weather_sub.delete': 'Removed a weather subscription',
-}
-
-function actionLabel(action: string) {
-  if (ACTION_LABELS[action]) return ACTION_LABELS[action]
-  if (action.startsWith('player.')) return `Player: ${action.slice(7)}`
-  return action
-}
-
-function sourceLabel(source: string) {
-  return source === 'web' ? 'Dashboard' : source === 'discord' ? 'Discord' : source
-}
-
-function AuditRow({ entry }: { entry: AuditEntry }) {
-  const source = sourceLabel(entry.source)
-  return <div className="list-row">
-    <span className="audit-time">{timeOfDay(entry.created_at)}</span>
-    <span className="row-label">{actionLabel(entry.action)}</span>
-    {/* Dashboard is accent-tinted and everything else neutral: the question this
-        page exists to answer is "was that us, or was it done in Discord?" */}
-    <span className={`badge ${source === 'Dashboard' ? 'accent' : ''}`.trim()}>{source}</span>
-    {entry.payload != null && <details className="audit-details"><summary>Details</summary><pre>{typeof entry.payload === 'string' ? entry.payload : JSON.stringify(entry.payload, null, 2)}</pre></details>}
-  </div>
+function Entry({ entry, meta }: { entry: AuditEntry; meta: GuildMeta | undefined }) {
+  const facts = payloadFacts(entry.payload, meta)
+  return <li className="row activity">
+    <time className="muted tnum" dateTime={entry.created_at ?? undefined}>{timeOfDay(entry.created_at)}</time>
+    <div className="row-text"><span className="row-label">{actionLabel(entry.action)}</span>{facts.length > 0 && <dl className="activity-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}</div>
+    <span className="tag">{sourceLabel(entry.source)}</span>
+  </li>
 }
 
 export function GuildAudit() {
-  const { guildId } = useParams()
+  const guildId = useGuildId()
+  const meta = useGuildMeta(guildId)
   const query = useInfiniteQuery({
     queryKey: ['audit', guildId],
     queryFn: ({ pageParam }) => api<AuditPage>(`/guilds/${guildId}/audit${pageParam ? `?before=${pageParam}` : ''}`),
-    enabled: !!guildId,
-    initialPageParam: 0 as number,
+    initialPageParam: 0,
     // 0 is "the first page" (no cursor); null from the server means no older rows.
     getNextPageParam: last => last.next_before ?? undefined,
   })
+  // Grouped over the flattened list, not per page, so a day that straddles a
+  // pagination boundary stays one group rather than two.
+  const groups = groupByDay(query.data?.pages.flatMap(page => page.entries) ?? [])
 
-  if (query.isPending) return <main className="legacy app"><Skeleton lines={6} /></main>
-  if (query.error) return <main className="legacy app"><LargeTitleHeader title="Audit log" /><ErrorNote error={query.error} onRetry={() => query.refetch()} /><BackLink to={`/g/${guildId}`}>Back to the server</BackLink></main>
-
-  const entries = query.data.pages.flatMap(page => page.entries)
-  // Grouping happens over the flattened list, not per page, so a day that
-  // straddles a pagination boundary stays one group rather than two.
-  const groups = groupByDay(entries)
-
-  return <main className="legacy app">
-    <LargeTitleHeader title="Audit log" subtitle="Who changed what in this server, and from where." />
-    {groups.length === 0
-      ? <Surface tier="thin"><p className="muted">Nothing has been changed here yet. Settings edits and player actions from the dashboard show up here.</p></Surface>
-      : groups.map(group => <div className="audit-group" key={group.key}>
-        <SectionLabel>{group.date}</SectionLabel>
-        <ListGroup>{group.entries.map(entry => <AuditRow key={entry.id} entry={entry} />)}</ListGroup>
-      </div>)}
-    {query.hasNextPage && <div className="actions">
-      <Button variant="secondary" disabled={query.isFetchingNextPage} onClick={() => query.fetchNextPage()}>
-        {query.isFetchingNextPage ? 'Loading…' : 'Load older'}
-      </Button>
-    </div>}
-    <BackLink to={`/g/${guildId}`}>Back to the server</BackLink>
+  return <main className="page narrow">
+    <PageHeader title="Activity" subtitle="What was changed in this server, and whether it was done here or in Discord." />
+    {query.isPending && <Skeleton />}
+    {query.error && !query.data && <ErrorNote error={query.error} onRetry={() => query.refetch()} />}
+    {query.data && groups.length === 0 && <EmptyState icon="log" title="No activity yet">Changes to settings, alerts, music and AI show up here.</EmptyState>}
+    {groups.map(group => <section key={group.key} aria-labelledby={`day-${group.key}`}><SectionHead id={`day-${group.key}`} title={group.date} /><ListGroup>{group.entries.map(entry => <Entry key={entry.id} entry={entry} meta={meta.data} />)}</ListGroup></section>)}
+    {query.isFetchNextPageError && <ErrorNote error={query.error} />}
+    {query.hasNextPage && <Button variant="secondary" disabled={query.isFetchingNextPage} onClick={() => query.fetchNextPage()}>{query.isFetchingNextPage ? 'Loading…' : 'Show older'}</Button>}
   </main>
 }

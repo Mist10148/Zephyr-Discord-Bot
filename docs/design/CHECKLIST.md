@@ -55,20 +55,20 @@ Branches are the `design/…` branches in [PROGRESS.md](PROGRESS.md). "Checked" 
 | Queue: move, remove, undo, clear, shuffle, changed by someone else | M | music | ☑ |
 | Loop, volume, autoplay, seek, stop, audio effects | M | music | ☑ |
 | Playlists: save, edit, share, delete, Spotify import | M | music | ☑ |
-| Alerts: list, none, add, edit, pause, preview, delete | M | manage | ☐ |
-| Alerts: daily, severe weather, class suspension | M | manage | ☐ |
-| AI: status, use, personas (add, edit, default, delete) | M | manage | ☐ |
-| AI: channel memory (search, view, archive, delete) | M | manage | ☐ |
-| Settings: edit, save, discard, unsaved changes, failed load | M | manage | ☐ |
-| Audit log: list, none, details, load more | M | manage | ☐ |
-| My AI history: search, view, edit, redact, edit history | S | manage | ☐ |
-| My AI history: summary, delete | S | manage | ☐ |
+| Alerts: list, none, add, pause, preview, delete | M | manage | ☑ |
+| Alerts: daily, severe weather, class suspension | M | manage | ☑ |
+| AI: status, use, personas (add, edit, default, delete) | M | manage | ☑ |
+| AI: channel memory (search, view, archive, delete) | M | manage | ☑ |
+| Settings: edit, save, discard, unsaved changes, failed load | M | manage | ☑ |
+| Audit log: list, none, details, load more | M | manage | ☑ |
+| My AI history: search, view, edit, redact, edit history | S | manage | ☑ |
+| My AI history: summary, delete | S | manage | ☑ |
 
 ## Exports
 
 | Item | Who | Branch | Checked |
 |---|---|---|---|
-| Download AI conversation backup | S | manage | ☐ |
+| Download AI conversation backup | S | manage | ☑ |
 
 ## Whole-site checks
 
