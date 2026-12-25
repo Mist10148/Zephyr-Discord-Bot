@@ -8,7 +8,7 @@ import { ErrorNote } from '../components/ErrorNote'
 import { Icon, Mark, type IconName } from '../components/icons'
 import { Button, ButtonLink, EmptyState, Field, IconButton, ListGroup, ListRow, Notice, PageHeader, SearchField, SectionHead, SegmentedControl, Skeleton, Slab, Slider, Status, Surface, Toggle } from '../components/ui'
 
-const ICONS: IconName[] = ['sun', 'moon', 'sun-cloud', 'cloud', 'fog', 'rain', 'snow', 'storm', 'home', 'servers', 'settings', 'note', 'bell', 'chat', 'log', 'grid', 'command', 'search', 'pin', 'star', 'star-on', 'close', 'plus', 'minus', 'check', 'chevron', 'back', 'down', 'more', 'warn', 'info', 'offline', 'play', 'pause', 'skip', 'shuffle', 'stop', 'volume', 'grip', 'play-next', 'external', 'download', 'trash']
+const ICONS: IconName[] = ['sun', 'moon', 'sun-cloud', 'cloud', 'fog', 'rain', 'snow', 'storm', 'home', 'servers', 'settings', 'note', 'bell', 'chat', 'log', 'grid', 'command', 'search', 'pin', 'star', 'star-on', 'close', 'plus', 'minus', 'check', 'chevron', 'back', 'down', 'more', 'warn', 'info', 'offline', 'play', 'pause', 'skip', 'shuffle', 'stop', 'volume', 'grip', 'play-next', 'external', 'download', 'copy', 'trash']
 const PALETTES = { warm: 'Warm', twilight: 'Twilight', forest: 'Forest' }
 
 // Every shared part on one page, in the palette and theme that are set. A part that

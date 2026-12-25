@@ -102,7 +102,7 @@ export function SearchField({ label, value, onChange, placeholder, className = '
   </label>
 }
 
-export function SegmentedControl({ values, value, onChange, labels, label }: { values: readonly string[]; value: string; onChange(value: string): void; labels?: Record<string, string>; label?: string }) {
+export function SegmentedControl({ values, value, onChange, labels, label }: { values: readonly string[]; value: string; onChange(value: string): void; labels?: Record<string, ReactNode>; label?: string }) {
   return <div className="segmented" role="group" aria-label={label}>
     {values.map(item => <button key={item} type="button" aria-pressed={item === value} onClick={() => onChange(item)}>{labels?.[item] ?? item}</button>)}
   </div>

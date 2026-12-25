@@ -43,6 +43,7 @@ const PATHS = {
   'play-next': <path d="M5 7h9M5 12h6M5 17h6M17 11v7M14 14l3-3 3 3" />,
   external: <path d="M13 5h6v6M19 5l-9 9M10 6H5.5v12.5H18V14" />,
   download: <path d="M12 4.5v10M8 11l4 4 4-4M5 19.5h14" />,
+  copy: <><rect x="8.5" y="8.5" width="11" height="11" rx="2" /><path d="M15.5 8.5V6A1.5 1.5 0 0 0 14 4.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5" /></>,
   trash: <path d="M5 7h14M9.5 7V4.5h5V7M7 7l.8 12.5h8.4L17 7M10.5 10.5v5.5M13.5 10.5v5.5" />,
 }
 export type IconName = keyof typeof PATHS

@@ -105,6 +105,8 @@
   --gap: 1rem; --gap-lg: 2rem; --pad: 1.375rem; --row: 3.5rem; --row-y: .5rem;
 }
 .dark { color-scheme: dark; --float: 0 14px 44px -10px rgb(0 0 0 / .7); }
+/* The colour dots beside the palette names, which show all three at once. */
+.swatch.warm { background: #A53B1E; } .swatch.twilight { background: #562A73; } .swatch.forest { background: #1F5B3A; }
 html[data-density="compact"] { --gap: .625rem; --gap-lg: 1.25rem; --pad: 1rem; --row: 2.75rem; --row-y: .125rem; }
 
 /* Sizes are in rem so this reaches every label. */
