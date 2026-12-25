@@ -183,8 +183,9 @@ a.row .row-text, button.row .row-text { flex-basis: 0; }
 @keyframes rise { from { transform: translateY(2.5rem); opacity: 0; } }
 @keyframes settle { from { transform: translateY(calc(-50% + .75rem)); opacity: 0; } }
 
-.toaster { position: fixed; z-index: 60; right: 1.5rem; bottom: 1.5rem; display: grid; gap: .5rem; justify-items: end; pointer-events: none; max-width: calc(100vw - 2rem); }
-.toaster > div { display: grid; gap: .5rem; justify-items: end; } .toaster > div:empty { display: none; }
+.toaster { position: fixed; z-index: 60; right: 1.5rem; bottom: 1.5rem; display: grid; justify-items: end; pointer-events: none; max-width: calc(100vw - 2rem); }
+/* Never display: none, even when empty: a screen reader would lose the region. */
+.toaster > div { display: grid; gap: .5rem; justify-items: end; } .toaster > div:not(:empty) + div:not(:empty) { margin-top: .5rem; }
 .toast { --focus: var(--bg); pointer-events: auto; display: flex; align-items: center; gap: .625rem; max-width: 28rem; padding: .25rem .375rem .25rem 1.125rem; border-radius: var(--radius-control); background: var(--ink); color: var(--bg); box-shadow: var(--float); animation: rise .24s var(--ease); }
 .toast-text { flex: 1; min-width: 0; padding-block: .5rem; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .toast-action { min-height: 2.75rem; padding: 0 .5rem; border: 0; background: none; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }

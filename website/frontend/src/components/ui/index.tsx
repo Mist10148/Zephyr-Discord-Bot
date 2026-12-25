@@ -1,6 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { Link } from 'react-router-dom'
 import { useId, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react'
+import { useReturnFocus } from '../../lib/focus'
 import { Icon, type IconName } from '../icons'
 
 /* ---- Surfaces ---------------------------------------------------------------- */
@@ -65,12 +66,20 @@ export function IconButton({ icon, label, variant = 'text', className = '', ...r
 
 /* ---- Sheets ------------------------------------------------------------------ */
 
+// Toasts float above a sheet but are not part of it. Closing one is not a click
+// outside the sheet, which would close that too and lose what was typed.
+function keepForToast(event: { target: EventTarget | null; detail: { originalEvent: Event }; preventDefault(): void }) {
+  const target = event.detail.originalEvent.target
+  if (target instanceof Element && target.closest('.toaster')) event.preventDefault()
+}
+
 /** A dialog: rises from the bottom on a phone, sits in the middle on a desktop. */
 export function Sheet({ open, onOpenChange, title, description, children, wide = false }: { open: boolean; onOpenChange(value: boolean): void; title: string; description?: ReactNode; children: ReactNode; wide?: boolean }) {
+  const returnFocus = useReturnFocus()
   return <Dialog.Root open={open} onOpenChange={onOpenChange}>
     <Dialog.Portal>
       <Dialog.Overlay className="scrim" />
-      <Dialog.Content className={wide ? 'sheet wide' : 'sheet'} {...(description ? {} : { 'aria-describedby': undefined })}>
+      <Dialog.Content className={wide ? 'sheet wide' : 'sheet'} onInteractOutside={keepForToast} {...returnFocus} {...(description ? {} : { 'aria-describedby': undefined })}>
         <div className="sheet-head"><Dialog.Title>{title}</Dialog.Title><Dialog.Close asChild><IconButton icon="close" label="Close" /></Dialog.Close></div>
         {description && <Dialog.Description className="muted">{description}</Dialog.Description>}
         {children}
