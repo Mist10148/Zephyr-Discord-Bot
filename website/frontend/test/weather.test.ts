@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { classAdvisory, pagasaBand, rainOutlook, readPlaces, weatherIcon, PLACES_KEY } from '../src/lib/weather'
 import { withUnit } from '../src/lib/units'
+import { restingUntil } from '../src/lib/ai'
 import { inCategory, sortGuilds } from '../src/lib/server-list'
-import type { MeGuild, WeatherHour, WeatherReport } from '../src/types/api'
+import type { AIUsage, MeGuild, WeatherHour, WeatherReport } from '../src/types/api'
 
 const hours = (chances: (number | null)[]) => chances.map((chance, i) => ({ time_local: `2026-07-0${1 + Math.floor((i + 20) / 24)}T${String((i + 20) % 24).padStart(2, '0')}:00`, precipitation_probability: chance }) as WeatherHour)
 const report = (level: string, reason: string | null, now: number | null, max: number | null) => ({ current: { feels_like: now }, daily: [{ feels_like_max: max }], class_suspension: { level, reason } }) as unknown as WeatherReport
@@ -62,4 +63,12 @@ it('keeps "not known" apart from "no Zephyr"', () => {
   expect(all.filter(g => inCategory(g, 'unknown', [])).map(g => g.id)).toEqual(['b'])
   expect(sortGuilds(all, 'status', [], []).map(g => g.id)).toEqual(['c', 'a', 'b'])
   expect(sortGuilds(all, 'pinned', ['b'], []).map(g => g.id)).toEqual(['b', 'a', 'c'])
+})
+
+it('says the AI is resting only while the cooldown lasts', () => {
+  const now = new Date('2026-07-01T10:00:00Z').getTime()
+  const usage = (cooldown_until: string | null) => ({ cooldown_until }) as AIUsage
+  expect(restingUntil(usage('2026-07-01T10:05:00Z'), now)).toMatch(/:05/)
+  expect(restingUntil(usage('2026-07-01T09:55:00Z'), now)).toBeNull()
+  expect(restingUntil(usage(null), now)).toBeNull()
 })

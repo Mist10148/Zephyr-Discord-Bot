@@ -153,15 +153,15 @@ a.row .row-text, button.row .row-text { flex-basis: 0; }
 .facts { margin: 0; }
 .facts > div { display: flex; justify-content: space-between; gap: 1.25rem; padding: calc(var(--row-y) + .125rem) 0; }
 .facts > div + div { border-top: 1px solid var(--line); }
-.facts dt { color: var(--muted); }
+.facts dt { flex: none; max-width: 50%; color: var(--muted); }
 .facts dd { margin: 0; font-weight: 650; text-align: right; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .status { display: inline-flex; align-items: center; gap: .375rem; font-weight: 650; }
 .status .icon { flex: none; } .status.good { color: var(--good); } .status.off, .status.unknown { color: var(--muted); }
 .slab .status { color: var(--slab-ink); }
 .tag { flex: none; padding: .125rem .5rem; border-radius: .5rem; background: var(--soft); font-size: .875rem; font-weight: 650; }
-.pill { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--edge); border-radius: var(--radius-control); background: none; font-weight: 650; text-decoration: none; white-space: nowrap; }
+.pill { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--edge); border-radius: var(--radius-control); background: none; font-weight: 650; text-decoration: none; white-space: nowrap; gap: .375rem; }
 .pill:hover { background: var(--soft); }
-.pill[aria-current], .pill[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.pill:is([aria-current], [aria-pressed="true"]), .pill[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 
 /* ---- Sheets and toasts: the things that float --------------------------------- */
 .scrim { position: fixed; inset: 0; z-index: 50; background: rgb(20 8 10 / .5); animation: fade .18s; }

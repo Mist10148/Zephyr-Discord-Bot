@@ -45,11 +45,11 @@ Branches are the `design/…` branches in [PROGRESS.md](PROGRESS.md). "Checked" 
 
 | Item | Who | Branch | Checked |
 |---|---|---|---|
-| Server list: none, one, 50+ servers | S | servers | ☐ |
-| Server list: search, filter, sort, cards, list, pin | S | servers | ☐ |
-| Server list: Zephyr in, not in, unknown | S | servers | ☐ |
-| Add Zephyr (invite link), sign out | S | servers | ☐ |
-| Overview: bot in, not in, offline, unknown | M | servers | ☐ |
+| Server list: none, one, 50+ servers | S | servers | ☑ |
+| Server list: search, filter, sort, cards, list, pin | S | servers | ☑ |
+| Server list: Zephyr in, not in, unknown | S | servers | ☑ |
+| Add Zephyr (invite link), sign out | S | servers | ☑ |
+| Overview: bot in, not in, offline, unknown | M | servers | ☑ |
 | Music: playing, paused, nothing playing, not connected, offline | M | music | ☐ |
 | Music: add a song, play next, add from playlist | M | music | ☐ |
 | Queue: move, remove, undo, clear, shuffle, changed by someone else | M | music | ☐ |
