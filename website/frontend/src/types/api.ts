@@ -71,3 +71,14 @@ export type AuditPage = { id: string; entries: AuditEntry[]; next_before: number
 // `name` and `aliases` already start with a slash.
 export type CommandInfo = { name: string; aliases: string[]; args: { name: string; required: boolean }[]; description: string; category: string; category_title: string; emoji: string }
 export type CommandList = { commands: CommandInfo[]; categories: { key: string; title: string; emoji: string }[] }
+
+export type Place = { name: string; country?: string | null; admin1?: string | null; latitude: number; longitude: number }
+export type WeatherHour = { time_local: string; temperature_2m: number | null; apparent_temperature: number | null; precipitation_probability: number | null; weather_code: number | null }
+export type WeatherDay = { time_local: string; temp_max: number | null; temp_min: number | null; feels_like_max: number | null; feels_like_min: number | null; precipitation_probability: number | null; wind_speed_max: number | null; description: string; weather_code: number | null }
+export type WeatherReport = {
+  current: { time_local: string | null; temperature: number | null; feels_like: number | null; humidity: number | null; wind_speed: number | null; precipitation: number | null; description: string; weather_code: number | null }
+  hourly: WeatherHour[]; daily: WeatherDay[]
+  air_quality: { european_band: string | null; european_aqi: number | null; us_aqi: number | null; pm10: number | null; pm2_5: number | null; ozone: number | null; nitrogen_dioxide: number | null } | null
+  class_suspension: { level: string; reason: string | null } | null
+}
+export type BotStatus = { bot: { online: boolean; guild_count: number | null; latency_ms: number | null; uptime_s: number | null } }
