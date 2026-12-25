@@ -1,123 +1,100 @@
-# Zephyr Web — Design System ("Warm glass")
+# Zephyr Web: Design System
 
-The dashboard's look is a token-driven glass system: warm clay and cream, a serif
-display face, and frosted surfaces over a drifting aurora. This is the reference for
-how it is put together and how to extend it without drifting. The live proof of every
-primitive is the **`/kitchen-sink`** route — open it in both appearances before and
-after any visual change.
+An Iloilo afternoon by day, a night radio after dark. Solid clay and cream, a hablon-woven stripe, and
+one rounded serif. This is the reference for how the look is put together and how to extend it. The live
+proof of every shared part is **`/kitchen-sink`**: open it in light and dark before and after any change.
+How the design was chosen is in [`design/`](design/), screen by screen detail is in [SCREENS.md](SCREENS.md).
 
 ## Principles
 
-- **Glass, surgically.** Frosted surfaces frame content over the aurora backdrop —
-  cards, sheets, the top bar, the tab bar, the command palette, the save bar. They are
-  never nested glass-in-glass and never used on dense list rows (those are opaque,
-  because a 12px label needs solid ground). Glass earns its place; it is not the whole
-  chrome.
-- **Tokens, not literals.** Colour, shape, motion and elevation live once per theme as
-  CSS custom properties in `src/styles/theme.css`. A component never writes a hex value;
-  it reads a token, so light and dark stay in lockstep.
-- **Serif for display, sans for reading, mono for comparing.** Headings, the wordmark,
-  temperatures and stat values are Source Serif 4. Body copy is the system sans, which
-  is what gives the UI its iOS feel. Anything the eye scans column-to-column — times,
-  volumes, prefixes, audit timestamps — is mono or tabular-figure.
-- **Intentional motion.** Springs come from the `motion` library on tap/press; CSS
-  transitions carry hover and theme changes. Everything is disabled under
-  `prefers-reduced-motion`.
+- **The task first.** The person here is usually running a server: open it, control music, change a
+  setting. A page opens on what it is about, and says it in plain words.
+- **One slab a screen.** The solid block with the woven edge holds the one thing the page is about: the
+  weather now, the song playing. Never two, and never on a long form.
+- **Lists, not cards.** Rows on the page's own ground, split by a hairline. A panel (`Surface`) is for a
+  group that needs its own ground, and is never nested.
+- **Only things that float are lifted.** Sheets, toasts, menus, the save bar and the search palette have a
+  shadow. Glass is used on the top bar alone. The background is still.
+- **Motion says what changed.** A sheet rises, a switch slides, rain falls into place once. Nothing loops.
+- **Never:** Discord's look, a cold dashboard, mascots, gradient text, emoji as icons, labels in capitals.
 
-## Theming
+## Files
 
-- The whole theme is one class on `<html>`: `.dark` present = dark, absent = light.
-- `src/lib/theme-context.ts` holds the rule (`resolveTheme`): an explicit stored choice
-  (`localStorage['zephyr-theme']`) wins; otherwise follow the OS. `src/lib/theme.tsx`'s
-  `ThemeProvider` keeps the class, storage and OS preference in sync; `ThemeToggle`
-  flips it.
-- **No flash on load:** `public/theme-init.js`, loaded from `index.html` before the bundle,
-  sets the class in advance, mirroring `resolveTheme`. Keep the two in step if the rule
-  changes. It is an **external** file rather than an inline snippet precisely so that
-  `script-src 'self'` in `website/security.py` permits it with no hash or nonce — do not
-  inline it back.
-- Per-scheme `theme-color` meta tags keep the mobile browser chrome matching the page.
+| File | Holds |
+| --- | --- |
+| `src/styles/theme.css` | Every color, for 3 palettes × light and dark, plus shape, spacing and base type. The only file with color values |
+| `src/styles/ui.css` | Shared parts |
+| `src/styles/shell.css` | Top bar, tabs, server bar, search palette, footer |
+| `src/styles/{public,weather,server,music,manage}.css` | One group of screens each |
+| `src/components/ui/index.tsx` | Shared parts |
+| `src/components/icons.tsx` | Icons and the mark, all in `currentColor` |
 
-## Token groups (see `theme.css`)
+A color that changes in `theme.css` may also need changing in `index.html` (`theme-color`),
+`vite.config.ts` (the manifest) and, for the icon, `scripts/generate_icons.py`.
 
-- **Palette** — `--bg` / `--bg-2`, three `--aurora-*` blobs, `--text` / `--text-muted` /
-  `--text-faint`, `--surface-glass` (+ `-border`), `--glass-solid`, `--surface-1..3`,
-  `--hairline`, `--accent` (+ `-strong` / `-soft`), `--success`, `--danger` (+ `-soft`),
-  `--link`. Defined on `:root` (light) and overridden on `.dark`.
-- **Type** — `--font-sans`, `--font-serif`, `--font-mono`.
-- **Glass material** — three blur tiers: `--blur-thin | -regular | -thick`, applied by
-  **role, not taste**: thin for day cards and notices, regular for the top bar and
-  content cards, thick for chrome that floats over content. A sheet reads heavier than a
-  card because it is a tier up, not because it invented its own number.
-- **Shape** — `--radius-control | -card | -sheet | -pill`.
-- **Motion** — `--dur-fast | -dur`, `--ease`.
-- **Elevation** — `--shadow-card`, `--shadow-pop`.
+## Color
 
-### Two palette decisions worth not undoing
+| Token | For |
+| --- | --- |
+| `--bg`, `--card`, `--soft` | The page, panels and fields, hover and quiet fills |
+| `--ink`, `--muted` | Text, second-rank text |
+| `--line`, `--edge`, `--edge-strong` | Hairlines, field borders (3:1 or better), switches and ticks |
+| `--accent`, `--accent-text`, `--on-accent` | Main buttons, links, text on the accent |
+| `--good`, `--danger`, `--warn` and their partners | States. Always with an icon or words too |
+| `--slab`, `--slab-ink`, `--play`, `--w1`–`--w4` | The slab, its button and its weave |
+| `--rain`, `--heat`, `--sky-*` | Charts and weather drawings |
 
-- **The third aurora blob stays cool** (`--aurora-3`, a green-grey). Zephyr is a wind
-  companion; an all-warm backdrop drops the product's only piece of visual meaning.
-- **`--danger` is rose-leaning, not orange.** The accent is already a warm red-orange
-  and four screens put a primary and a destructive button in the same row. Danger is
-  also an *outline*, never a fill, for the same reason.
+Text meets 4.5:1, and borders, icons and chart marks meet 3:1, in all six themes. After any change,
+check all six again.
 
-## Performance & accessibility budget
+## Type
 
-- **Glass budget:** `backdrop-filter` is the most expensive paint. Keep glass to the
-  surfaces above. Every glass surface carries `data-glass`, and one
-  `prefers-reduced-transparency` rule swaps them all to `--glass-solid` — so a new
-  frosted component gets the fallback for free instead of being forgotten.
-- **Aurora:** three fixed blobs animating only `transform`; blur radii drop below 860px,
-  where it is the most expensive thing the phone paints. It stops under
-  `prefers-reduced-motion`.
-- **Focus:** one `:focus-visible` ring covers every custom control. Controls carry the
-  right roles/labels (`aria-pressed` on toggles, segments and checkbox rows,
-  `aria-label` on sliders and icon buttons, `aria-invalid` on rejected fields).
-- **Icons:** `src/components/icons.tsx`, all drawing in `currentColor` so one glyph
-  serves accent, muted and danger contexts. No icon font, no runtime dependency. **Never a
-  text emoji in its place** — `☀` and friends render as platform-specific colour glyphs
-  that ignore the palette and differ on every OS.
+**Young Serif** for headings and the big temperature, **Rethink Sans** for everything else. Both are under
+the Open Font License (`src/fonts/OFL.txt`) and served by the app. Sizes are in `rem`, because "Text size"
+changes the root. Numbers that change or line up use tabular figures.
 
-## Interaction contract
+## Shape and spacing
 
-Five rules that came out of the Phase 8–11 review in [ENHANCEMENTS.md](ENHANCEMENTS.md).
-Each existed as an unwritten assumption and was broken somewhere because of that.
+`--radius` (26px) for slabs, panels and sheets, `--radius-control` (22px) for buttons and fields,
+`--radius-art` (12px) for covers and icons. Space comes from `--gap`, `--gap-lg`, `--pad`, `--row` and
+`--row-y`. "Compact" shrinks those and nothing else, so targets stay at least 44px.
 
-- **Every mutation reports back.** Success or failure, an action the user takes must produce
-  visible feedback. Transient feedback belongs to the **toast host** (one fixed region,
-  `useToast()`), never to an inline element in document flow — a status message that reflows
-  the page is a layout bug, and one rendered after a long list is invisible.
-- **A control that does nothing must not exist.** No handler-less buttons; if an affordance
-  cannot be wired, remove it rather than shipping it inert.
-- **Continuous controls commit, they do not stream.** A slider or drag interaction holds a
-  local draft and fires **one** request on release (`Slider`'s `onCommit`). Mutating per
-  `onChange` is both a latency and a rate-limit bug.
-- **No machine values in the UI.** Discord snowflakes, snake_case identifiers, module names
-  and bare dimensioned numbers all get resolved, mapped or unit-suffixed before they reach a
-  user. Falling back to the raw value is acceptable **only** when the lookup is unavailable,
-  and should read as a fallback.
-- **Every query has four states.** Pending, empty, error and data — checked in that order.
-  Testing `data?.length` before `isPending` renders "no results" during a fetch, which is a
-  false negative, not a loading state.
+One breakpoint, **860px**. Below it: tabs at the bottom, one column, sheets from the bottom edge. Nothing
+may scroll sideways from 320px up, also at 110% text and with very long names.
 
-## Layout
+## Theme
 
-- `AppShell` renders the sticky glass top bar above every page (wordmark, contextual
-  Servers link, "My AI history" when signed in, "Appearance", command-palette trigger, theme
-  toggle); pages keep their own
-  `<main className="app">` beneath it. `.app` is `container-type: inline-size`, so
-  headings clamp against the column they occupy rather than the viewport.
-- **The breakpoint is 860px**, used consistently for the tab bar, the guild rail, the
-  aurora budget and the save bar offset.
-- **Width goes to gutters and grids, never to rows.** `.app` reaches 1600px, which suits
-  `widget-grid`, `day-grid` and the hourly strip. Row-based content must keep a readable
-  measure instead: `.row-value` is right-aligned, so an uncapped `ListGroup` on a monitor
-  puts a label and its value ~1400px apart. Phase 10.1 in
-  [ENHANCEMENTS.md](ENHANCEMENTS.md) introduces the cap; until it lands, assume any new list
-  inherits the same defect.
-- `TabBar` is the phone's primary navigation (Home / Weather / Servers / System) and is
-  hidden above the breakpoint. It is sticky, and `#root` is a flex column so it can be
-  the last item in normal flow.
-- Guild sub-pages wrap their body in `GuildShell`, which lays out `GuildNav` as a sticky
-  208px rail at ≥860px and a horizontally scrolling pill row below it. **One nav
-  element serves both** — the rail is first in the DOM, so the shell simply stacks.
+- One class on `<html>`, `.dark`, plus `data-palette`, `data-density`, `data-text-scale` and `data-motion`.
+- `src/lib/preferences.ts` owns the rules. `public/theme-init.js` repeats them before the first paint, so
+  there is no flash. **Keep the two in step.** It stays an external file because `script-src 'self'` in
+  `website/security.py` allows no inline script.
+- Saved keys must keep working: `zephyr-preferences-v2`, `zephyr-theme` (older), `zephyr-pinned-guilds`,
+  `zephyr-recent-guilds`, `zephyr-weather-places`.
+
+## Interaction rules
+
+- **Every change answers back.** `toast()` from `src/lib/toast.ts` for what worked and for quick failures.
+  An error about something still on screen goes beside it, in an `ErrorNote`. Errors stay until closed.
+- **Undo beats "are you sure".** Removing a song or a place can be undone. Only what can't be undone asks
+  first, with a `ConfirmSheet` that says what is lost.
+- **A slider sends one request, on release** (`onCommit`).
+- **Dragging always has another way:** the handle also works with the keyboard, and opens a list of moves.
+- **No machine values.** Channels and roles by name. If a name can't be had, say so; never show the ID.
+- **"Unknown" is not "no".** When the bot hasn't reported, the page says it can't tell.
+- **Every query has four states:** loading, failed (with a retry), empty, and data. Check for the failure
+  before the skeleton.
+- **Charts** start at zero, show units, give exact values on hover, touch and arrow keys, and have a table.
+- **Never imply an official order.** Class-suspension text is Zephyr's estimate. PAGASA's word for the
+  heat index sits beside it as a scale, not as a warning from them.
+
+## Accessibility
+
+WCAG 2.2 AA. One focus ring for everything (`--focus`). Changing page moves focus to the content and
+renames the tab. A dialog returns focus to what opened it. Toast regions are always mounted. Reduced
+motion follows the device and the site's own setting.
+
+## Adding a part
+
+Put it in `components/ui`, style it in `ui.css` from tokens, add it to `/kitchen-sink`, and test what a
+keyboard or screen reader uses. Hooks and helpers live in `.ts` files in `src/lib`: lint fails on a
+component file that exports anything else.
