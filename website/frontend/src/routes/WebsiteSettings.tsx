@@ -1,4 +1,4 @@
-import { BackLink, GlassSurface, LargeTitleHeader, ListGroup, ListRow, SectionLabel, SegmentedControl } from '../components/ios'
+import { BackLink, Surface, LargeTitleHeader, ListGroup, ListRow, SectionLabel, SegmentedControl } from '../components/legacy'
 import { useTheme } from '../lib/theme-context'
 
 const labels: Record<string, string> = { warm: 'Warm Glass', twilight: 'Twilight', forest: 'Forest', comfortable: 'Comfortable', compact: 'Compact', system: 'System', reduced: 'Reduced', metric: 'Metric', imperial: 'Imperial', cards: 'Cards', list: 'List', all: 'All', pinned: 'Pinned', installed: 'Installed', 'needs-bot': 'Needs Zephyr', unknown: 'Unknown', 'name-asc': 'Name A–Z', 'name-desc': 'Name Z–A', recent: 'Recently opened', status: 'Bot status', light: 'Light', dark: 'Dark', '90': '90%', '100': '100%', '110': '110%' }
@@ -8,7 +8,7 @@ function Choice({ label, value, values, setting }: { label: string; value: strin
 }
 export function WebsiteSettings() {
   const { preferences } = useTheme()
-  return <main className="app"><LargeTitleHeader title="Website settings" subtitle="Make Zephyr feel right on this browser." />
+  return <main className="legacy app"><LargeTitleHeader title="Website settings" subtitle="Make Zephyr feel right on this browser." />
     <SectionLabel>Appearance</SectionLabel><ListGroup>
       <Choice label="Theme" setting="theme" value={preferences.theme} values={['light', 'system', 'dark']} />
       <Choice label="Palette" setting="palette" value={preferences.palette} values={['warm', 'twilight', 'forest']} />
@@ -22,7 +22,7 @@ export function WebsiteSettings() {
       <Choice label="Server category" setting="guildCategory" value={preferences.guildCategory} values={['all', 'pinned', 'installed', 'needs-bot', 'unknown']} />
       <Choice label="Server sort" setting="guildSort" value={preferences.guildSort} values={['pinned', 'recent', 'name-asc', 'name-desc', 'status']} />
     </ListGroup>
-    <GlassSurface tier="thin" className="notice"><p>These preferences stay in this browser. Discord account data and private dashboard results are never saved here.</p></GlassSurface>
+    <Surface tier="thin" className="notice"><p>These preferences stay in this browser. Discord account data and private dashboard results are never saved here.</p></Surface>
     <BackLink to="/">Back home</BackLink>
   </main>
 }

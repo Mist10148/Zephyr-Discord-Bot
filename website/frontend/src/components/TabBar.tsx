@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom'
-import { TabHomeIcon, TabServersIcon, TabSystemIcon, TabWeatherIcon } from './icons'
+import { TabHomeIcon, TabServersIcon, TabSystemIcon, TabWeatherIcon } from './legacy-icons'
 
 // The phone's primary navigation. Hidden above the 860px breakpoint by CSS, where
 // the top bar already carries the same destinations.
@@ -22,7 +22,7 @@ export function TabBar() {
   const inGuildArea = pathname.startsWith('/g')
   if (pathname === '/login') return null
   return (
-    <nav className="tab-bar" data-glass="1" aria-label="Sections">
+    <div className="legacy contents"><nav className="tab-bar" data-glass="1" aria-label="Sections">
       {TABS.map(({ to, label, Icon, end }) => (
         <NavLink
           key={to}
@@ -34,6 +34,6 @@ export function TabBar() {
           <span>{label}</span>
         </NavLink>
       ))}
-    </nav>
+    </nav></div>
   )
 }

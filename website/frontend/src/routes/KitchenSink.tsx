@@ -1,119 +1,87 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useTheme } from '../lib/theme-context'
-import { BackLink, CapsuleToast, Chevron, GlassSurface, IconButton, LargeTitleHeader, ListGroup, ListRow, PressableButton, SectionLabel, SegmentedControl, Skeleton, Slider, Stepper, Toggle, WidgetGrid } from '../components/ios'
-import { CloudIcon, PauseIcon, PlayIcon, RainIcon, ShuffleIcon, SkipIcon, StopIcon, SunIcon } from '../components/icons'
+import { toast } from '../lib/toast'
+import { ConfirmSheet } from '../components/ConfirmSheet'
+import { GuildIcon } from '../components/DiscordAvatar'
+import { ErrorNote } from '../components/ErrorNote'
+import { Icon, Mark, type IconName } from '../components/icons'
+import { Button, ButtonLink, EmptyState, Field, IconButton, ListGroup, ListRow, Notice, PageHeader, SearchField, SectionHead, SegmentedControl, Skeleton, Slab, Slider, Status, Surface, Toggle } from '../components/ui'
 
-// The design-system review page: every primitive on one screen, in whichever theme
-// is active, so a visual regression shows up here first. It drives the real theme
-// context (not a raw class toggle) so it exercises the same path the app uses.
-//
-// This page is the contract. A primitive that is not rendered here is one nobody
-// will notice breaking -- add every new one.
+const ICONS: IconName[] = ['sun', 'moon', 'sun-cloud', 'cloud', 'fog', 'rain', 'snow', 'storm', 'home', 'servers', 'settings', 'note', 'bell', 'chat', 'log', 'grid', 'command', 'search', 'pin', 'star', 'star-on', 'close', 'plus', 'minus', 'check', 'chevron', 'back', 'down', 'more', 'warn', 'info', 'offline', 'play', 'pause', 'skip', 'shuffle', 'stop', 'volume', 'grip', 'play-next', 'external', 'download', 'trash']
+const PALETTES = { warm: 'Warm', twilight: 'Twilight', forest: 'Forest' }
+
+// Every shared part on one page, in the palette and theme that are set. A part that
+// is not here is one nobody will notice breaking, so add each new one.
 export function KitchenSink() {
-  const { theme, toggle } = useTheme()
-  const [segment, setSegment] = useState('Today')
+  const { theme, preferences, patchPreferences } = useTheme()
+  const [segment, setSegment] = useState('off')
   const [on, setOn] = useState(true)
-  const [volume, setVolume] = useState(60)
-  const [count, setCount] = useState(2)
-  const [checked, setChecked] = useState(true)
+  const [ticked, setTicked] = useState(true)
+  const [volume, setVolume] = useState(65)
+  const [search, setSearch] = useState('')
+  const [confirming, setConfirming] = useState(false)
 
-  return <main className="app sink">
-    <LargeTitleHeader title="Design system" subtitle={`Every glass primitive, shown in ${theme} appearance.`} />
+  return <main className="page">
+    <PageHeader title="Shared parts" subtitle={`Every building block, in ${PALETTES[preferences.palette]} ${theme}.`}>
+      <SegmentedControl label="Palette" values={Object.keys(PALETTES)} labels={PALETTES} value={preferences.palette} onChange={palette => patchPreferences({ palette: palette as keyof typeof PALETTES })} />
+      <SegmentedControl label="Theme" values={['light', 'dark']} labels={{ light: 'Light', dark: 'Dark' }} value={theme} onChange={value => patchPreferences({ theme: value as 'light' | 'dark' })} />
+    </PageHeader>
 
-    <SectionLabel>Buttons</SectionLabel>
-    <div className="actions">
-      <PressableButton onClick={toggle}>Toggle appearance</PressableButton>
-      <PressableButton variant="secondary">Secondary</PressableButton>
-      <PressableButton variant="danger">Danger</PressableButton>
-      <PressableButton disabled>Disabled</PressableButton>
-    </div>
+    <Slab label="Slab">
+      <div className="stack">
+        <h2>A slab holds what the page is about</h2>
+        <p>One per screen, never on a long settings page.</p>
+        <Status tone="good">Zephyr is online</Status>
+        <Slider label="Song position" value={volume} onChange={setVolume} format={value => `${value}%`} />
+        <div className="actions"><Button>Primary</Button><Button variant="secondary">Secondary</Button><IconButton icon="pause" label="Pause" variant="primary" /><IconButton icon="skip" label="Skip" /></div>
+      </div>
+    </Slab>
 
-    <SectionLabel>Transport</SectionLabel>
-    <div className="transport">
-      <IconButton variant="primary" size={52} label="Play"><PlayIcon size={18} /></IconButton>
-      <IconButton label="Pause"><PauseIcon /></IconButton>
-      <IconButton label="Skip"><SkipIcon /></IconButton>
-      <IconButton label="Shuffle"><ShuffleIcon /></IconButton>
-      <IconButton variant="danger" label="Stop"><StopIcon /></IconButton>
-    </div>
+    <section><SectionHead title="Buttons" /><div className="actions">
+      <Button>Save changes</Button><Button variant="secondary" icon="pin">Use my location</Button><Button variant="danger">Delete playlist</Button><Button variant="text">Show as table</Button>
+      <Button small>Add</Button><Button small variant="secondary">Edit</Button><Button disabled>Saving…</Button>
+      <ButtonLink to="/kitchen-sink" variant="secondary" icon="note">A link</ButtonLink>
+      <IconButton icon="close" label="Remove" /><IconButton icon="trash" label="Delete" variant="danger" /><IconButton icon="play" label="Play" variant="primary" />
+    </div></section>
 
-    <SectionLabel>Weather glyphs</SectionLabel>
-    <div className="actions glyph-row">
-      <SunIcon /><CloudIcon /><RainIcon />
-    </div>
+    <section><SectionHead title="Fields" /><Surface className="stack">
+      <SearchField label="Search for a city" value={search} onChange={setSearch} />
+      <Field label="Prefix" hint="1 to 5 characters">{props => <input {...props} className="input" defaultValue="z!" />}</Field>
+      <Field label="Time zone" error="Not a time zone Zephyr knows. Try Asia/Manila.">{props => <input {...props} className="input" defaultValue="Manila" />}</Field>
+      <Field label="Channel">{props => <select {...props} className="input"><option>#weather-iloilo</option><option>#general</option></select>}</Field>
+      <Field label="How should it speak?">{props => <textarea {...props} className="input" defaultValue="Answer in two sentences." />}</Field>
+      <SegmentedControl label="Repeat" values={['off', 'track', 'queue']} labels={{ off: 'Off', track: 'Song', queue: 'Queue' }} value={segment} onChange={setSegment} />
+      <Slider label="Volume" value={volume} onChange={setVolume} format={value => `${value}%`} />
+    </Surface></section>
 
-    <SectionLabel>Segmented control</SectionLabel>
-    <SegmentedControl values={['Today', 'Tomorrow', 'Week']} value={segment} onChange={setSegment} />
+    <section><SectionHead title="Lists" count="5 rows"><Button variant="text" small>Clear</Button></SectionHead><ListGroup>
+      <ListRow label="Keep playing" detail="Adds similar songs when the queue ends"><Toggle label="Keep playing" checked={on} onChange={setOn} /></ListRow>
+      <ListRow label="#music-requests" detail="Ticks in place" checked={ticked} onClick={() => setTicked(!ticked)} />
+      <ListRow label="Iloilo Study Hall" detail="Goes somewhere" leading={<GuildIcon name="Iloilo Study Hall" iconUrl={null} />} to="/kitchen-sink" />
+      <ListRow label="Starting volume"><span className="muted tnum">60%</span></ListRow>
+      <ListRow label="A very long name that somebody typed without any thought for how wide a phone is, on purpose" detail="It wraps" />
+    </ListGroup></section>
 
-    <SectionLabel>Widget cards</SectionLabel>
-    <WidgetGrid>
-      <GlassSurface><h2>Weather</h2><p className="stat-value">26°</p><small className="muted">Partly cloudy</small></GlassSurface>
-      <GlassSurface><h2>Air quality</h2><p className="stat-value">Good</p><small className="muted">AQI 24</small></GlassSurface>
-    </WidgetGrid>
+    <section><SectionHead title="Status" /><div className="actions"><Status tone="good">In this server</Status><Status tone="off">Not in this server</Status><Status tone="unknown">Not known yet</Status><span className="tag">Default</span></div></section>
 
-    <SectionLabel>Glass tiers</SectionLabel>
-    <div className="tier-row">
-      <GlassSurface tier="thin"><b>Thin</b><p className="muted">Day cards, notices</p></GlassSurface>
-      <GlassSurface tier="regular"><b>Regular</b><p className="muted">Content cards, top bar</p></GlassSurface>
-      <GlassSurface tier="thick"><b>Thick</b><p className="muted">Sheets, palette, tab bar</p></GlassSurface>
-    </div>
+    <section><SectionHead title="Messages" /><div className="stack">
+      <Notice>Paused alerts keep their settings.</Notice>
+      <Notice tone="good">Saved.</Notice>
+      <Notice tone="warn" title="Class suspension possible: heat index 39°C">Zephyr’s estimate, not an official order.</Notice>
+      <ErrorNote error={null} onRetry={() => toast('Tried again')} />
+      <EmptyState icon="note" title="Nothing is playing" action={<Button small>Add a song</Button>}>Join a voice channel in Discord, then add a song here.</EmptyState>
+      <div className="actions">
+        <Button variant="secondary" onClick={() => toast('Settings saved', { tone: 'good' })}>Toast</Button>
+        <Button variant="secondary" onClick={() => toast('Removed Kite Season', { action: { label: 'Undo', onClick: () => toast('Kite Season is back') } })}>Toast with Undo</Button>
+        <Button variant="secondary" onClick={() => toast('Zephyr did not answer', { tone: 'error' })}>Error toast</Button>
+        <Button variant="secondary" onClick={() => setConfirming(true)}>Confirmation</Button>
+      </div>
+    </div></section>
 
-    <SectionLabel>Interactive card</SectionLabel>
-    <Link to="/kitchen-sink" className="glass glass-regular glass-interactive feature-card" data-glass="1">
-      <h2>Hover me</h2>
-      <p>A glass surface with the interactive lift, used for tap targets.</p>
-      <span className="feature-go">Open<Chevron /></span>
-    </Link>
+    <section><SectionHead title="Loading" /><div className="stack-lg"><Skeleton shape="text" /><Skeleton shape="rows" /><Skeleton shape="cards" /><Skeleton shape="form" /></div></section>
 
-    <SectionLabel>Inset list</SectionLabel>
-    <ListGroup>
-      <ListRow label="Toggle" detail="A pill switch"><span className="row-actions"><Toggle label="Demo" checked={on} onChange={setOn} /></span></ListRow>
-      <ListRow label="Volume"><span className="row-actions"><span className="row-value mono">{volume}%</span><Slider label="Volume" value={volume} onChange={setVolume} /></span></ListRow>
-      <ListRow label="Stepper" detail="Increment / decrement"><span className="row-actions"><Stepper value={count} onChange={setCount} /></span></ListRow>
-      <ListRow label="Checkbox row" detail="A toggle, not a destination" leading={<span className={`checkbox ${checked ? 'on' : ''}`.trim()} aria-hidden>✓</span>} pressed={checked} onClick={() => setChecked(value => !value)} />
-      <ListRow label="Navigable row" detail="with a chevron and a leading slot" leading={<span className="guild-icon mono">ZB</span>} to="/kitchen-sink" className="strong-row" />
-      <ListRow label="Value row"><span className="row-value">Asia/Manila</span></ListRow>
-    </ListGroup>
+    <section><SectionHead title="Icons" /><div className="actions"><Mark />{ICONS.map(name => <span key={name} title={name}><Icon name={name} /></span>)}</div></section>
 
-    <SectionLabel>Chips and badges</SectionLabel>
-    <div className="chip-strip">
-      <span className="chip">Feels like 38°</span>
-      <span className="chip">Air quality · Good</span>
-      <span className="chip warn">Heat index advisory</span>
-      <span className="badge accent">Dashboard</span>
-      <span className="badge">Discord</span>
-    </div>
-
-    <SectionLabel>Status dots</SectionLabel>
-    <div className="chip-strip">
-      <span className="chip"><i className="dot ok" aria-hidden />Present</span>
-      <span className="chip"><i className="dot off" aria-hidden />Absent</span>
-      <span className="chip"><i className="dot unknown" aria-hidden />Unknown</span>
-    </div>
-
-    <SectionLabel>Fields</SectionLabel>
-    <ListGroup>
-      <ListRow label="Prefix" detail="1–5 characters">
-        <span className="row-actions"><input className="text-input inline w-prefix" aria-label="Prefix" defaultValue="z!" /></span>
-      </ListRow>
-      <ListRow label="Timezone" detail="e.g. Asia/Manila">
-        <span className="row-actions"><input className="text-input inline w-tz invalid" aria-invalid aria-label="Timezone" defaultValue="Manila" /></span>
-        <p className="field-error" role="alert"><i className="toast-badge" aria-hidden>!</i>Not an IANA name — use Region/City.</p>
-      </ListRow>
-    </ListGroup>
-
-    <SectionLabel>Loading</SectionLabel>
-    <Skeleton lines={3} />
-
-    <SectionLabel>Feedback</SectionLabel>
-    <div className="stack">
-      <CapsuleToast tone="success">Saved</CapsuleToast>
-      <CapsuleToast>Paused subscriptions keep their settings.</CapsuleToast>
-      <CapsuleToast tone="error">Something went wrong.</CapsuleToast>
-      <div className="error-banner" role="alert"><i aria-hidden>!</i><span>You cancelled the Discord sign-in.</span></div>
-    </div>
-
-    <BackLink to="/">Back home</BackLink>
+    <ConfirmSheet open={confirming} onOpenChange={setConfirming} title="Delete Friday tambay?" description="The playlist and its 6 saved songs are removed. This can’t be undone." confirmLabel="Delete playlist" onConfirm={() => setConfirming(false)} />
   </main>
 }

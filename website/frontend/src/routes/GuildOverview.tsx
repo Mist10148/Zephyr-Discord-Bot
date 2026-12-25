@@ -5,7 +5,7 @@ import type { GuildOverview as Overview } from '../types/api'
 import { GuildIcon } from '../components/DiscordAvatar'
 import { ErrorNote } from '../components/ErrorNote'
 import { GuildShell } from '../components/GuildNav'
-import { BackLink, GlassSurface, LargeTitleHeader, ListGroup, ListRow, SectionLabel, Skeleton, WidgetGrid } from '../components/ios'
+import { BackLink, Surface, LargeTitleHeader, ListGroup, ListRow, SectionLabel, Skeleton, WidgetGrid } from '../components/legacy'
 
 function presence(botPresent: boolean | null) {
   if (botPresent === null) return { text: 'Unknown', tone: 'unknown' }
@@ -28,11 +28,11 @@ export function GuildOverview() {
   // snapshot, not here.
   const guild = useQuery({ queryKey: ['guild', guildId], queryFn: () => api<Overview>(`/guilds/${guildId}`), enabled: !!guildId })
 
-  if (guild.isPending) return <main className="app"><Skeleton lines={6} /></main>
+  if (guild.isPending) return <main className="legacy app"><Skeleton lines={6} /></main>
   // 403 and 404 arrive with a message from the API envelope, so no per-status
   // branching is needed -- and deliberately no redirect to /login, because 403 is
   // not 401 and being signed in but lacking access is a different situation.
-  if (guild.error || !guild.data) return <main className="app"><LargeTitleHeader title="No access" /><ErrorNote error={guild.error} onRetry={() => guild.refetch()} /><BackLink to="/g">All servers</BackLink></main>
+  if (guild.error || !guild.data) return <main className="legacy app"><LargeTitleHeader title="No access" /><ErrorNote error={guild.error} onRetry={() => guild.refetch()} /><BackLink to="/g">All servers</BackLink></main>
 
   const g = guild.data
   const bot = presence(g.bot_present)
@@ -46,7 +46,7 @@ export function GuildOverview() {
     { k: 'Your role', v: g.owner ? 'Owner' : 'Manager' },
   ]
 
-  return <main className="app"><GuildShell guildId={guildId}>
+  return <main className="legacy app"><GuildShell guildId={guildId}>
     <header className="guild-head">
       <GuildIcon name={g.name} iconUrl={g.icon_url} large />
       <div>
@@ -56,8 +56,8 @@ export function GuildOverview() {
     </header>
 
     <WidgetGrid className="overview-stats">
-      <GlassSurface><h2>Prefix</h2><p className="stat-value mono">{g.prefix}</p></GlassSurface>
-      <GlassSurface><h2>Zephyr</h2><p className="stat-row"><i className={`dot lg ${bot.tone}`} aria-hidden />{bot.text}</p></GlassSurface>
+      <Surface><h2>Prefix</h2><p className="stat-value mono">{g.prefix}</p></Surface>
+      <Surface><h2>Zephyr</h2><p className="stat-row"><i className={`dot lg ${bot.tone}`} aria-hidden />{bot.text}</p></Surface>
     </WidgetGrid>
 
     <SectionLabel>Configuration</SectionLabel>
@@ -72,10 +72,10 @@ export function GuildOverview() {
 
     {/* Only rendered when there is something to say. The old version emitted an
         empty glass card whenever both caveats were false. */}
-    {(g.defaults_applied || g.bot_present === false) && <GlassSurface tier="thin">
+    {(g.defaults_applied || g.bot_present === false) && <Surface tier="thin">
       {g.defaults_applied && <p className="muted">This server has not been configured yet, so these are Zephyr's defaults.</p>}
       {g.bot_present === false && <p className="muted">Zephyr is not in this server, so these settings are not doing anything yet.</p>}
-    </GlassSurface>}
+    </Surface>}
 
     <BackLink to="/g">All servers</BackLink>
   </GuildShell></main>

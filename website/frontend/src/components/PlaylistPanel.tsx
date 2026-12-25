@@ -9,7 +9,7 @@ import { haptic } from '../lib/haptics'
 import { formatDuration, usePlaylist, usePlaylists } from '../lib/player'
 import { ErrorNote } from './ErrorNote'
 import { ConfirmSheet } from './ConfirmSheet'
-import { GlassSurface, IconButton, ListGroup, ListRow, PressableButton, Sheet, Skeleton, Toggle } from './ios'
+import { Surface, IconButton, ListGroup, ListRow, Button, Sheet, Skeleton, Toggle } from './legacy'
 import type { PlaylistTrack } from '../types/api'
 
 function SortableTrack({ id, track, onRemove }: { id: string; track: PlaylistTrack; onRemove(): void }) {
@@ -24,7 +24,7 @@ function SortableTrack({ id, track, onRemove }: { id: string; track: PlaylistTra
         keyboard path is the accessibility failure this component would otherwise be. */}
     <button className="drag-handle" aria-label={`Reorder ${track.title}`} {...attributes} {...listeners}>⠿</button>
     <span className="row-label">{track.title}<small>{track.url ? formatDuration(track.duration_s) : 'Resolved when it plays'}</small></span>
-    <span className="row-actions"><PressableButton className="small" variant="danger" onClick={onRemove}>Remove</PressableButton></span>
+    <span className="row-actions"><Button className="small" variant="danger" onClick={onRemove}>Remove</Button></span>
   </div>
 }
 
@@ -79,8 +79,8 @@ function PlaylistEditor({ playlistId, onClose }: { playlistId: number; onClose()
     {tracks.length === 0 && <p className="muted">This playlist is now empty. Saving it will leave it empty.</p>}
     {save.error && <ErrorNote error={save.error} onRetry={() => save.reset()} />}
     <div className="sheet-actions">
-      <PressableButton variant="secondary" onClick={onClose}>Close</PressableButton>
-      <PressableButton disabled={!dirty || save.isPending} onClick={() => save.mutate(tracks)}>{save.isPending ? 'Saving…' : 'Save order'}</PressableButton>
+      <Button variant="secondary" onClick={onClose}>Close</Button>
+      <Button disabled={!dirty || save.isPending} onClick={() => save.mutate(tracks)}>{save.isPending ? 'Saving…' : 'Save order'}</Button>
     </div>
   </>
 }
@@ -101,8 +101,8 @@ function ImportForm({ guildId, onDone }: { guildId: string | undefined; onDone()
     </label>
     {importer.error && <ErrorNote error={importer.error} onRetry={() => importer.reset()} />}
     <div className="sheet-actions">
-      <PressableButton variant="secondary" onClick={onDone}>Cancel</PressableButton>
-      <PressableButton disabled={!url.trim() || importer.isPending} onClick={() => importer.mutate()}>{importer.isPending ? 'Importing…' : 'Import'}</PressableButton>
+      <Button variant="secondary" onClick={onDone}>Cancel</Button>
+      <Button disabled={!url.trim() || importer.isPending} onClick={() => importer.mutate()}>{importer.isPending ? 'Importing…' : 'Import'}</Button>
     </div>
   </>
 }
@@ -126,12 +126,12 @@ export function PlaylistPanel({ guildId }: { guildId: string | undefined }) {
   return <section>
     <div className="section-head">
       <h2>Playlists</h2>
-      <PressableButton variant="secondary" className="small" onClick={() => setImporting(true)}>Import from Spotify</PressableButton>
+      <Button variant="secondary" className="small" onClick={() => setImporting(true)}>Import from Spotify</Button>
     </div>
     {playlists.isPending && <Skeleton lines={3} />}
     {playlists.error && <ErrorNote error={playlists.error} onRetry={() => playlists.refetch()} />}
     {playlists.data && (playlists.data.playlists.length === 0
-      ? <GlassSurface tier="thin"><p className="muted">No playlists yet. Queue something up in Discord and run <code>/save</code>, or import one from Spotify.</p></GlassSurface>
+      ? <Surface tier="thin"><p className="muted">No playlists yet. Queue something up in Discord and run <code>/save</code>, or import one from Spotify.</p></Surface>
       : <ListGroup>
         {playlists.data.playlists.map(playlist => <ListRow
           key={playlist.id}
@@ -139,8 +139,8 @@ export function PlaylistPanel({ guildId }: { guildId: string | undefined }) {
           detail={`${playlist.track_count} track${playlist.track_count === 1 ? '' : 's'} · ${formatDuration(playlist.duration_s)}`}
         >
           <span className="row-actions">
-            <PressableButton className="small soft" onClick={() => { haptic(8); load.mutate(playlist.id) }}>Queue</PressableButton>
-            {playlist.mine && <PressableButton variant="secondary" className="small" onClick={() => setEditing(playlist.id)}>Edit</PressableButton>}
+            <Button className="small soft" onClick={() => { haptic(8); load.mutate(playlist.id) }}>Queue</Button>
+            {playlist.mine && <Button variant="secondary" className="small" onClick={() => setEditing(playlist.id)}>Edit</Button>}
             {playlist.mine && <IconButton variant="danger" size={30} label={`Delete ${playlist.name}`} onClick={() => setDeleting(playlist.id)}>×</IconButton>}
           </span>
         </ListRow>)}

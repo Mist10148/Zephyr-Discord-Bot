@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
-import { PressableButton } from '../components/ios'
-import { FeatureDashboardIcon, FeatureSystemIcon, FeatureWeatherIcon } from '../components/icons'
+import { Button } from '../components/legacy'
+import { FeatureDashboardIcon, FeatureSystemIcon, FeatureWeatherIcon } from '../components/legacy-icons'
 
 const FEATURES = [
   { to: '/weather', title: 'Weather', body: 'Live conditions, a daily forecast, and heat-index advisories for any city.', Icon: FeatureWeatherIcon },
@@ -18,15 +18,15 @@ export function Home() {
   const statusClass = status.isPending ? '' : online ? 'ok' : 'off'
   const statusText = status.isPending ? 'Connecting…' : online ? 'Bot online' : 'Bot offline'
 
-  return <main className="app">
+  return <main className="legacy app">
     <section className="hero">
       <span className="hero-mark" aria-hidden>❍</span>
       <h1>Zephyr</h1>
       <p className="hero-tagline">A weather-first Discord companion — forecasts, music and AI, with a dashboard to match.</p>
       <span className={`status-pill ${statusClass}`.trim()} role="status" data-glass="1"><i aria-hidden />{statusText}</span>
       <div className="hero-actions">
-        <PressableButton onClick={() => navigate('/weather')}>Check the weather</PressableButton>
-        <PressableButton variant="secondary" onClick={() => navigate('/g')}>Open dashboard</PressableButton>
+        <Button onClick={() => navigate('/weather')}>Check the weather</Button>
+        <Button variant="secondary" onClick={() => navigate('/g')}>Open dashboard</Button>
       </div>
     </section>
 
