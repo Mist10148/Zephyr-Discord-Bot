@@ -5,10 +5,18 @@ import { toast } from '../lib/toast'
 import { ConfirmSheet } from '../components/ConfirmSheet'
 import { GuildIcon } from '../components/DiscordAvatar'
 import { ErrorNote } from '../components/ErrorNote'
+import { HourChart } from '../components/HourChart'
 import { Icon, Mark, type IconName } from '../components/icons'
-import { Button, ButtonLink, EmptyState, Field, IconButton, ListGroup, ListRow, Notice, PageHeader, SearchField, SectionHead, SegmentedControl, Skeleton, Slab, Slider, Status, Surface, Toggle } from '../components/ui'
+import { PlaceSearch } from '../components/PlaceSearch'
+import { Reorderable } from '../components/Reorderable'
+import { Sky } from '../components/Sky'
+import { Button, ButtonLink, EmptyState, Field, IconButton, ListGroup, ListRow, Notice, PageHeader, SearchField, SectionHead, SegmentedControl, Sheet, Skeleton, Slab, Slider, Status, Surface, Toggle } from '../components/ui'
 
 const ICONS: IconName[] = ['sun', 'moon', 'sun-cloud', 'cloud', 'fog', 'rain', 'snow', 'storm', 'home', 'servers', 'settings', 'note', 'bell', 'chat', 'log', 'grid', 'command', 'search', 'pin', 'star', 'star-on', 'close', 'plus', 'minus', 'check', 'chevron', 'back', 'down', 'more', 'warn', 'info', 'offline', 'play', 'pause', 'skip', 'shuffle', 'stop', 'volume', 'grip', 'play-next', 'external', 'download', 'copy', 'trash']
+// Made-up numbers, only to draw the chart with.
+const HOURS = [32, 34, 36, 39, 41, 40, 38, 36, 34, 33, 32, 31].map((feels, index) => ({ time_local: `2026-06-01T${String(index + 7).padStart(2, '0')}:00`, temperature_2m: feels - 4, apparent_temperature: feels, precipitation_probability: [5, 5, 10, 20, 35, 60, 85, 90, 70, 40, 20, 10][index], weather_code: index > 5 ? 63 : 2 }))
+const SONGS = [{ url: 'a', title: 'Habagat Season' }, { url: 'b', title: 'Kite Season' }, { url: 'c', title: 'Tambay' }]
+const SKIES: [string, number, string][] = [['Clear', 0, '12:00'], ['Night', 0, '22:00'], ['Part cloud', 2, '12:00'], ['Rain', 63, '12:00'], ['Storm', 95, '12:00']]
 const PALETTES = { warm: 'Warm', twilight: 'Twilight', forest: 'Forest' }
 
 // Every shared part on one page, in the palette and theme that are set. A part that
@@ -21,6 +29,8 @@ export function KitchenSink() {
   const [ticked, setTicked] = useState(true)
   const [volume, setVolume] = useState(65)
   const [search, setSearch] = useState('')
+  const [songs, setSongs] = useState(SONGS)
+  const [sheet, setSheet] = useState(false)
   const [confirming, setConfirming] = useState(false)
 
   return <main className="page">
@@ -64,6 +74,14 @@ export function KitchenSink() {
       <ListRow label="A very long name that somebody typed without any thought for how wide a phone is, on purpose" detail="It wraps" />
     </ListGroup></section>
 
+    <section><SectionHead title="A list you can reorder" /><Reorderable items={songs} label="Songs" detail={() => 'Drag it, or use the handle for a list of moves'} actions={() => null} onMove={(from, to) => { const next = [...songs]; next.splice(to, 0, ...next.splice(from, 1)); setSongs(next) }} /></section>
+
+    <section><SectionHead title="Weather" /><div className="stack-lg">
+      <PlaceSearch onPick={place => toast(`Picked ${place.name}`)} />
+      <Surface><HourChart hours={HOURS} units={preferences.units} /></Surface>
+      <div className="skies">{SKIES.map(([name, code, time]) => <figure key={name}><div className="sky-sample"><Sky code={code} local={`2026-06-01T${time}`} /></div><figcaption>{name}</figcaption></figure>)}</div>
+    </div></section>
+
     <section><SectionHead title="Status" /><div className="actions"><Status tone="good">In this server</Status><Status tone="off">Not in this server</Status><Status tone="unknown">Not known yet</Status><span className="tag">Default</span></div></section>
 
     <section><SectionHead title="Messages" /><div className="stack">
@@ -77,6 +95,7 @@ export function KitchenSink() {
         <Button variant="secondary" onClick={() => toast('Removed Kite Season', { action: { label: 'Undo', onClick: () => toast('Kite Season is back') } })}>Toast with Undo</Button>
         <Button variant="secondary" onClick={() => toast('Zephyr did not answer', { tone: 'error' })}>Error toast</Button>
         <Button variant="secondary" onClick={() => setConfirming(true)}>Confirmation</Button>
+        <Button variant="secondary" onClick={() => setSheet(true)}>Sheet</Button>
       </div>
     </div></section>
 
@@ -84,6 +103,7 @@ export function KitchenSink() {
 
     <section><SectionHead title="Icons" /><div className="actions"><Mark />{ICONS.map(name => <span key={name} title={name}><Icon name={name} /></span>)}</div></section>
 
+    <Sheet open={sheet} onOpenChange={setSheet} title="A sheet">It rises from the bottom on a phone, and sits in the middle on a computer.</Sheet>
     <ConfirmSheet open={confirming} onOpenChange={setConfirming} title="Delete Friday tambay?" description="The playlist and its 6 saved songs are removed. This can’t be undone." confirmLabel="Delete playlist" onConfirm={() => setConfirming(false)} />
   </main>
 }
