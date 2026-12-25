@@ -26,9 +26,13 @@
 | Page titles | "Zephyr Weather" on every screen |
 | Build | Main JS 508 kB (164 kB compressed), CSS 49 kB (11 kB compressed) |
 
-## Not run yet
+## Test results
 
-Lint, type check, frontend tests and Python tests. They run with the first code branch.
+Before any code change: lint and type check clean, 26 frontend tests and 1,011 Python tests passed.
+
+| Branch | Lint, types, build | Frontend tests | Python tests | Looked at |
+|---|---|---|---|---|
+| foundation | Pass | 33 passed | 1,011 passed | Shared parts page in 3 palettes, light and dark, phone and desktop. No contrast failures |
 
 ## Branch plan (approved by the user on 25 Dec 2026)
 
@@ -36,7 +40,7 @@ Each branch starts from `design_prototype`, is tested, then merged back with `--
 
 | # | Branch | What changes | Status |
 |---|---|---|---|
-| 1 | `design/foundation` | Colors for 3 palettes in light and dark, fonts, sizes, spacing, working density, buttons, fields, lists, sheets, toasts, skeletons, error and empty states, icon | Not started |
+| 1 | `design/foundation` | Colors for 3 palettes in light and dark, fonts, sizes, spacing, working density, buttons, fields, lists, sheets, toasts, skeletons, error and empty states, icon | Merged |
 | 2 | `design/navigation` | Top bar, phone tabs, server menu and switcher, command palette, page titles, skip link, footer, mini player, banners | Not started |
 | 3 | `design/public` | Home, sign in, commands, website settings, not found | Not started |
 | 4 | `design/weather` | Forecast on open, units, rain and feels-like charts with a table, week ranges, advisory, drawings | Not started |

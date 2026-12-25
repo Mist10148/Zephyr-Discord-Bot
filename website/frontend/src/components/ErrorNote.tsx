@@ -1,14 +1,14 @@
 import { useEffect } from 'react'
 import { ApiError } from '../lib/api'
 import { haptic } from '../lib/haptics'
-import { CapsuleToast, PressableButton } from './ios'
+import { Button, Notice } from './ui'
 
-// The single error surface for the dashboard. Firing the haptic from an effect here
-// means every error path buzzes without any call site having to remember.
-// No error boundary: it could not catch async query errors anyway.
-export function ErrorNote({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+// The one place an error is put into words. ApiError messages come from the Flask
+// envelope and are written for people; anything else is a fetch that never landed,
+// and "TypeError: Failed to fetch" is not.
+export function ErrorNote({ error, title, onRetry, retryLabel = 'Try again' }: { error: unknown; title?: string; onRetry?: () => void; retryLabel?: string }) {
   useEffect(() => { haptic([10, 40, 10]) }, [error])
-  // ApiError messages come from the Flask envelope and are meant for users.
-  // Anything else is a fetch-level failure, and "TypeError: Failed to fetch" is not.
-  return <div className="stack"><CapsuleToast tone="error">{error instanceof ApiError ? error.message : 'Network error — check your connection.'}</CapsuleToast>{onRetry && <PressableButton variant="secondary" onClick={onRetry}>Try again</PressableButton>}</div>
+  return <Notice tone="error" title={title} action={onRetry && <Button variant="secondary" small onClick={onRetry}>{retryLabel}</Button>}>
+    {error instanceof ApiError ? error.message : 'Zephyr could not be reached. Check your connection and try again.'}
+  </Notice>
 }

@@ -13,7 +13,7 @@ import type { ReactNode } from 'react'
 // it is a tier up, not because it invented its own number.
 type Tier = 'thin' | 'regular' | 'thick'
 
-export function GlassSurface({ children, className = '', interactive = false, tier = 'regular' }: { children: ReactNode; className?: string; interactive?: boolean; tier?: Tier }) {
+export function Surface({ children, className = '', interactive = false, tier = 'regular' }: { children: ReactNode; className?: string; interactive?: boolean; tier?: Tier }) {
   return <section data-glass="1" className={`glass glass-${tier} ${interactive ? 'glass-interactive' : ''} ${className}`.trim()}>{children}</section>
 }
 
@@ -22,7 +22,7 @@ export function GlassSurface({ children, className = '', interactive = false, ti
 // (the OAuth sign-in) is a plain <a className="ios-button">, which keeps middle-click
 // and copy-link working and performs a genuine navigation to Flask that react-router
 // <Link> could never do.
-export function PressableButton({ children, onClick, className = '', disabled = false, type = 'button', variant = 'primary', title }: { children: ReactNode; onClick?: () => void; className?: string; disabled?: boolean; type?: 'button' | 'submit'; variant?: 'primary' | 'secondary' | 'danger'; title?: string }) {
+export function Button({ children, onClick, className = '', disabled = false, type = 'button', variant = 'primary', title }: { children: ReactNode; onClick?: () => void; className?: string; disabled?: boolean; type?: 'button' | 'submit'; variant?: 'primary' | 'secondary' | 'danger'; title?: string }) {
   return <motion.button
     type={type}
     title={title}

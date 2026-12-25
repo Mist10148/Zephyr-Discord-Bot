@@ -7,7 +7,7 @@ import { useGuildMeta } from '../lib/player'
 import { ErrorNote } from '../components/ErrorNote'
 import { GuildShell } from '../components/GuildNav'
 import { ConfirmSheet } from '../components/ConfirmSheet'
-import { BackLink, CapsuleToast, GlassSurface, IconButton, LargeTitleHeader, ListGroup, ListRow, PressableButton, SegmentedControl, Sheet, Skeleton, Toggle } from '../components/ios'
+import { BackLink, CapsuleToast, Surface, IconButton, LargeTitleHeader, ListGroup, ListRow, Button, SegmentedControl, Sheet, Skeleton, Toggle } from '../components/legacy'
 import type { SubKind, SubPreview, WeatherSub, WeatherSubList } from '../types/api'
 
 const KIND_HELP: Record<SubKind, string> = {
@@ -51,8 +51,8 @@ function PreviewSheet({ guildId, sub, onClose }: { guildId: string | undefined; 
             something to say, and the channel will still see nothing. */}
         {preview.data.duplicate && <p className="muted small-note">This is the same alert that was posted last time, so it would not be sent again until the forecast changes.</p>}
       </>
-      : <GlassSurface tier="thin"><p>Nothing to report right now.</p><p className="muted">This subscription would stay quiet — which is what a watch does most of the time.</p></GlassSurface>)}
-    <div className="sheet-actions"><PressableButton variant="secondary" onClick={onClose}>Close</PressableButton></div>
+      : <Surface tier="thin"><p>Nothing to report right now.</p><p className="muted">This subscription would stay quiet — which is what a watch does most of the time.</p></Surface>)}
+    <div className="sheet-actions"><Button variant="secondary" onClick={onClose}>Close</Button></div>
   </>
 }
 
@@ -123,8 +123,8 @@ function CreateSheet({ guildId, kinds, onDone }: { guildId: string | undefined; 
       {create.error && <ErrorNote error={create.error} onRetry={() => create.reset()} />}
     </div>
     <div className="sheet-actions">
-      <PressableButton variant="secondary" onClick={onDone}>Cancel</PressableButton>
-      <PressableButton disabled={!location.trim() || !channelId.trim() || create.isPending} onClick={() => { haptic(15); create.mutate() }}>{create.isPending ? 'Saving…' : 'Subscribe'}</PressableButton>
+      <Button variant="secondary" onClick={onDone}>Cancel</Button>
+      <Button disabled={!location.trim() || !channelId.trim() || create.isPending} onClick={() => { haptic(15); create.mutate() }}>{create.isPending ? 'Saving…' : 'Subscribe'}</Button>
     </div>
   </>
 }
@@ -149,28 +149,28 @@ export function GuildWeatherAlerts() {
     onSuccess: invalidate,
   })
 
-  if (subs.isPending) return <main className="app"><Skeleton lines={6} /></main>
+  if (subs.isPending) return <main className="legacy app"><Skeleton lines={6} /></main>
   if (subs.error || !subs.data) {
-    return <main className="app">
+    return <main className="legacy app">
       <LargeTitleHeader title="Weather alerts" />
       <ErrorNote error={subs.error} onRetry={() => subs.refetch()} />
       <BackLink to={`/g/${guildId}`}>Back to the server</BackLink>
     </main>
   }
 
-  return <main className="app"><GuildShell guildId={guildId}>
+  return <main className="legacy app"><GuildShell guildId={guildId}>
     <LargeTitleHeader title="Weather alerts" subtitle="Daily digests and severe-weather watches posted to your channels." />
 
     {subs.data.subscriptions.length === 0
-      ? <GlassSurface>
+      ? <Surface>
         <p>No weather is being posted in this server yet.</p>
         <p className="muted">A daily digest arrives at a time you pick. The two watches stay quiet until there is something worth saying.</p>
-      </GlassSurface>
+      </Surface>
       : <ListGroup>
         {subs.data.subscriptions.map(sub => <ListRow key={sub.id} label={sub.kind_label} detail={describe(sub)} className="strong-row">
           <span className="row-actions">
             <Toggle label={`${sub.kind_label} enabled`} checked={sub.enabled} onChange={enabled => { haptic(15); toggle.mutate({ id: sub.id, enabled }) }} />
-            <PressableButton variant="secondary" className="small" onClick={() => setPreviewing(sub)}>Preview</PressableButton>
+            <Button variant="secondary" className="small" onClick={() => setPreviewing(sub)}>Preview</Button>
             <IconButton variant="danger" size={30} label={`Delete ${sub.kind_label} for ${sub.location}`} onClick={() => setDeleting(sub)}>×</IconButton>
           </span>
         </ListRow>)}
@@ -182,7 +182,7 @@ export function GuildWeatherAlerts() {
         subscription keeps its place and its thresholds. */}
     {subs.data.subscriptions.some(sub => !sub.enabled) && <CapsuleToast>Paused subscriptions keep their settings.</CapsuleToast>}
 
-    <div className="actions"><PressableButton onClick={() => setCreating(true)}>Add a subscription</PressableButton></div>
+    <div className="actions"><Button onClick={() => setCreating(true)}>Add a subscription</Button></div>
 
     <Sheet open={creating} onOpenChange={setCreating} label="New subscription">
       <CreateSheet guildId={guildId} kinds={subs.data.kinds} onDone={() => setCreating(false)} />

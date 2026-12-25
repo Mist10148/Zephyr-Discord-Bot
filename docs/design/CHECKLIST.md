@@ -10,15 +10,15 @@ Branches are the `design/…` branches in [PROGRESS.md](PROGRESS.md). "Checked" 
 
 | Item | Who | Branch | Checked |
 |---|---|---|---|
-| Colors, type, spacing, corners, focus ring | All | foundation | ☐ |
+| Colors, type, spacing, corners, focus ring | All | foundation | ☑ |
 | Theme (light, system, dark) with no flash on load | All | foundation | ☐ |
-| Palettes: Warm, Twilight, Forest | All | foundation | ☐ |
+| Palettes: Warm, Twilight, Forest | All | foundation | ☑ |
 | Density, text size, reduced motion | All | foundation | ☐ |
-| Buttons, icon buttons, fields, toggles, sliders, stepper, segmented control | All | foundation | ☐ |
-| Lists and rows, surfaces, skeletons, error note, empty state | All | foundation | ☐ |
-| Toasts with optional Undo | All | foundation | ☐ |
-| Sheet and confirmation sheet | All | foundation | ☐ |
-| Site mark, favicon, app icons | All | foundation | ☐ |
+| Buttons, icon buttons, fields, toggles, sliders, stepper, segmented control | All | foundation | ☑ |
+| Lists and rows, surfaces, skeletons, error note, empty state | All | foundation | ☑ |
+| Toasts with optional Undo | All | foundation | ☑ |
+| Sheet and confirmation sheet | All | foundation | ☑ |
+| Site mark, favicon, app icons | All | foundation | ☑ |
 | Top bar, tab bar, server menu, server switcher | All | navigation | ☐ |
 | Command palette | All | navigation | ☐ |
 | Skip link, page titles, footer | All | navigation | ☐ |

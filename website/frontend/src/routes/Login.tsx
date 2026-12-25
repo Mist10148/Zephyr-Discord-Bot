@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { loginUrl, safeNext, useMe } from '../lib/auth'
 import { haptic } from '../lib/haptics'
-import { BackLink, GlassSurface, LargeTitleHeader, Skeleton } from '../components/ios'
+import { BackLink, Surface, LargeTitleHeader, Skeleton } from '../components/legacy'
 
 // Only failures arrive as a query parameter; success is silent, and the SPA learns
 // it by calling /me. Keep this in step with website/api/auth.py.
@@ -34,19 +34,19 @@ export function Login() {
 
   // Render the skeleton first so an already-signed-in visitor does not see the
   // button flash before being redirected.
-  if (me.isPending) return <main className="app narrow"><Skeleton lines={4} /></main>
+  if (me.isPending) return <main className="legacy app narrow"><Skeleton lines={4} /></main>
   if (me.data) return <Navigate to={next} replace />
 
-  return <main className="app narrow">
+  return <main className="legacy app narrow">
     <LargeTitleHeader title="Sign in" subtitle="Manage the Discord servers you already administer." />
     {error && <div className="error-banner" role="alert"><i aria-hidden>!</i><span>{MESSAGES[error] ?? 'Sign-in failed. Please try again.'}</span></div>}
-    <GlassSurface>
+    <Surface>
       <p>Sign in with Discord to manage the servers you already administer.</p>
       <p className="muted">Zephyr reads your username and your server list. Nothing else, and it never posts as you.</p>
       {/* A real link, not a button: full-page navigation to Flask, which keeps
           keyboard, middle-click and copy-link behaviour that <Link> cannot give. */}
       <a className="ios-button block" href={loginUrl(next)} onClick={() => haptic()}>Continue with Discord</a>
-    </GlassSurface>
+    </Surface>
     <BackLink to="/">Back</BackLink>
   </main>
 }

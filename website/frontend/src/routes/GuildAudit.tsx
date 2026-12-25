@@ -5,7 +5,7 @@ import { groupByDay, timeOfDay } from '../lib/audit-groups'
 import type { AuditEntry, AuditPage } from '../types/api'
 import { ErrorNote } from '../components/ErrorNote'
 import { GuildShell } from '../components/GuildNav'
-import { BackLink, GlassSurface, LargeTitleHeader, ListGroup, PressableButton, SectionLabel, Skeleton } from '../components/ios'
+import { BackLink, Surface, LargeTitleHeader, ListGroup, Button, SectionLabel, Skeleton } from '../components/legacy'
 
 // Actions are recorded as dotted machine strings (`player.skip`, `ai.persona.create`);
 // this is the one place they are shown to a human, so give them a readable label
@@ -55,26 +55,26 @@ export function GuildAudit() {
     getNextPageParam: last => last.next_before ?? undefined,
   })
 
-  if (query.isPending) return <main className="app"><Skeleton lines={6} /></main>
-  if (query.error) return <main className="app"><LargeTitleHeader title="Audit log" /><ErrorNote error={query.error} onRetry={() => query.refetch()} /><BackLink to={`/g/${guildId}`}>Back to the server</BackLink></main>
+  if (query.isPending) return <main className="legacy app"><Skeleton lines={6} /></main>
+  if (query.error) return <main className="legacy app"><LargeTitleHeader title="Audit log" /><ErrorNote error={query.error} onRetry={() => query.refetch()} /><BackLink to={`/g/${guildId}`}>Back to the server</BackLink></main>
 
   const entries = query.data.pages.flatMap(page => page.entries)
   // Grouping happens over the flattened list, not per page, so a day that
   // straddles a pagination boundary stays one group rather than two.
   const groups = groupByDay(entries)
 
-  return <main className="app"><GuildShell guildId={guildId}>
+  return <main className="legacy app"><GuildShell guildId={guildId}>
     <LargeTitleHeader title="Audit log" subtitle="Who changed what in this server, and from where." />
     {groups.length === 0
-      ? <GlassSurface tier="thin"><p className="muted">Nothing has been changed here yet. Settings edits and player actions from the dashboard show up here.</p></GlassSurface>
+      ? <Surface tier="thin"><p className="muted">Nothing has been changed here yet. Settings edits and player actions from the dashboard show up here.</p></Surface>
       : groups.map(group => <div className="audit-group" key={group.key}>
         <SectionLabel>{group.date}</SectionLabel>
         <ListGroup>{group.entries.map(entry => <AuditRow key={entry.id} entry={entry} />)}</ListGroup>
       </div>)}
     {query.hasNextPage && <div className="actions">
-      <PressableButton variant="secondary" disabled={query.isFetchingNextPage} onClick={() => query.fetchNextPage()}>
+      <Button variant="secondary" disabled={query.isFetchingNextPage} onClick={() => query.fetchNextPage()}>
         {query.isFetchingNextPage ? 'Loading…' : 'Load older'}
-      </PressableButton>
+      </Button>
     </div>}
     <BackLink to={`/g/${guildId}`}>Back to the server</BackLink>
   </GuildShell></main>

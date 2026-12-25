@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import { useTheme } from '../lib/theme-context'
 import { haptic } from '../lib/haptics'
-import { MoonIcon, SunSmallIcon } from './icons'
+import { MoonIcon, SunSmallIcon } from './legacy-icons'
 
 // A single control that reads its own state from the theme context. The glyphs are
 // inline SVG so they inherit currentColor and need no icon dependency.

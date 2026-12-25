@@ -6,7 +6,7 @@ import { haptic } from '../lib/haptics'
 import { useGuildMeta } from '../lib/player'
 import { ErrorNote } from '../components/ErrorNote'
 import { GuildShell } from '../components/GuildNav'
-import { BackLink, GlassSurface, LargeTitleHeader, ListGroup, ListRow, PressableButton, SectionLabel, Skeleton, Slider } from '../components/ios'
+import { BackLink, Surface, LargeTitleHeader, ListGroup, ListRow, Button, SectionLabel, Skeleton, Slider } from '../components/legacy'
 import type { GuildSettings as Settings } from '../types/api'
 
 type Draft = Pick<Settings, 'prefix' | 'locale' | 'timezone' | 'default_volume' | 'dj_role_id' | 'music_channel_ids'>
@@ -57,8 +57,8 @@ export function GuildSettings() {
     },
   })
 
-  if (settings.isPending || !draft) return <main className="app"><Skeleton lines={6} /></main>
-  if (settings.error) return <main className="app"><LargeTitleHeader title="Settings" /><ErrorNote error={settings.error} onRetry={() => settings.refetch()} /><BackLink to={`/g/${guildId}`}>Back to the server</BackLink></main>
+  if (settings.isPending || !draft) return <main className="legacy app"><Skeleton lines={6} /></main>
+  if (settings.error) return <main className="legacy app"><LargeTitleHeader title="Settings" /><ErrorNote error={settings.error} onRetry={() => settings.refetch()} /><BackLink to={`/g/${guildId}`}>Back to the server</BackLink></main>
 
   const original = draftOf(settings.data!)
   const patch = changed(draft, original)
@@ -68,9 +68,9 @@ export function GuildSettings() {
     ? (save.error.detail as { field?: string } | null)?.field
     : undefined
 
-  return <main className="app"><GuildShell guildId={guildId}>
+  return <main className="legacy app"><GuildShell guildId={guildId}>
     <LargeTitleHeader title="Settings" subtitle="Prefix, DJ role, music channels and more." />
-    {settings.data!.defaults_applied && <GlassSurface tier="thin"><p className="muted">This server has never been configured, so these are Zephyr's defaults. Saving stores them.</p></GlassSurface>}
+    {settings.data!.defaults_applied && <Surface tier="thin"><p className="muted">This server has never been configured, so these are Zephyr's defaults. Saving stores them.</p></Surface>}
 
     <ListGroup>
       {/* Each invalid field states the rule and flags the control itself. The old
@@ -128,7 +128,7 @@ export function GuildSettings() {
           />
         })}
       </ListGroup>
-      : <GlassSurface tier="thin"><p className="muted">Zephyr is not reachable, so its channels cannot be listed. Music commands are allowed in every channel while this is unset.</p></GlassSurface>}
+      : <Surface tier="thin"><p className="muted">Zephyr is not reachable, so its channels cannot be listed. Music commands are allowed in every channel while this is unset.</p></Surface>}
 
     {save.error && !invalidField && <ErrorNote error={save.error} onRetry={() => save.reset()} />}
 
@@ -137,8 +137,8 @@ export function GuildSettings() {
     <div className="save-bar" data-glass="1">
       {saved && !dirty && <span className="saved" role="status"><i aria-hidden>✓</i>Saved</span>}
       <span className="spacer" />
-      <PressableButton variant="secondary" className="small" disabled={!dirty} onClick={() => { setDraft(original); setSaved(false) }}>Discard</PressableButton>
-      <PressableButton className="small" disabled={!dirty || save.isPending} onClick={() => { haptic(15); save.mutate(patch) }}>{save.isPending ? 'Saving…' : 'Save changes'}</PressableButton>
+      <Button variant="secondary" className="small" disabled={!dirty} onClick={() => { setDraft(original); setSaved(false) }}>Discard</Button>
+      <Button className="small" disabled={!dirty || save.isPending} onClick={() => { haptic(15); save.mutate(patch) }}>{save.isPending ? 'Saving…' : 'Save changes'}</Button>
     </div>
 
     <BackLink to={`/g/${guildId}`}>Back to the server</BackLink>

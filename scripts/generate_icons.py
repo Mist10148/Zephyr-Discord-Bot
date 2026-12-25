@@ -3,9 +3,9 @@
 Committed alongside the PNGs it produces so the icons are reproducible rather than
 opaque binaries: change a colour here, re-run, and the whole set stays consistent.
 
-The artwork is derived from the site's own design tokens in
-``website/frontend/src/styles/theme.css`` -- the same radial-gradient backdrop and
-accent blue the app uses -- so the installed icon matches the app it opens.
+The artwork is the site's own woven Z (``Mark`` in
+``website/frontend/src/components/icons.tsx``) in the Warm palette from
+``website/frontend/src/styles/theme.css``, so the installed icon matches the app.
 
     python -m scripts.generate_icons
 
@@ -17,7 +17,6 @@ Requires Pillow, which is already an optional dependency in requirements.txt.
 """
 
 import argparse
-import math
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -25,66 +24,26 @@ from PIL import Image, ImageDraw
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_DIR = PROJECT_ROOT / "website" / "frontend" / "public" / "icons"
 
-# theme.css: body background gradients over #0b1020, link/accent #8ab4ff.
-BASE = (11, 16, 32)
-GLOWS = (
-    (0.15, 0.10, 0.62, (49, 86, 129)),    # #315681
-    (0.80, 0.80, 0.66, (78, 54, 90)),     # #4e365a
+# theme.css, Warm light: --accent, --w3, --w1.
+CLAY = "#A53B1E"
+CREAM = "#FFE9C4"
+GOLD = "#F1B64B"
+
+# The mark on its 40-unit grid: two bars, and the diagonal laid over them.
+BARS = (
+    ((10, 10), (30, 10), (30, 16), (10, 16)),
+    ((10, 24), (30, 24), (30, 30), (10, 30)),
 )
-MARK = (232, 240, 255)
-MARK_SHADOW = (10, 132, 255)              # #0a84ff
+DIAGONAL = ((22.5, 10), (30, 10), (17.5, 30), (10, 30))
+MARK_SPAN = 20
 
 # A maskable icon may be cropped to a circle of 80% diameter, so the mark has to sit
-# well inside that. 0.52 keeps it comfortable in both a circle and a squircle.
-MASKABLE_SCALE = 0.52
-STANDARD_SCALE = 0.72
+# well inside that.  0.48 keeps the Z's corners clear of the crop.
+MASKABLE_SCALE = 0.48
+STANDARD_SCALE = 0.60
 
-
-def _backdrop(size: int) -> Image.Image:
-    """The app's radial-gradient backdrop, rendered at ``size``."""
-    image = Image.new("RGB", (size, size), BASE)
-    pixels = image.load()
-    for y in range(size):
-        fy = y / size
-        for x in range(size):
-            fx = x / size
-            red, green, blue = BASE
-            for cx, cy, radius, colour in GLOWS:
-                distance = math.hypot(fx - cx, fy - cy) / radius
-                if distance >= 1.0:
-                    continue
-                weight = (1.0 - distance) ** 1.6
-                red += int((colour[0] - red) * weight)
-                green += int((colour[1] - green) * weight)
-                blue += int((colour[2] - blue) * weight)
-            pixels[x, y] = (red, green, blue)
-    return image
-
-
-def _z_polygon(size: int, scale: float) -> list[tuple[float, float]]:
-    """A blocky 'Z' for Zephyr.
-
-    Drawn as a polygon rather than typeset: no font file is guaranteed to exist on
-    the machine running this, and a hand-built mark stays legible down to 16px where
-    an anti-aliased glyph turns to mush.
-    """
-    span = size * scale
-    left = (size - span) / 2
-    top = (size - span * 0.94) / 2
-    width = span
-    height = span * 0.94
-    bar = height * 0.22           # thickness of the horizontal strokes
-    slant = width * 0.30          # thickness of the diagonal, measured horizontally
-
-    x0, y0 = left, top
-    x1, y1 = left + width, top + height
-    return [
-        (x0, y0), (x1, y0), (x1, y0 + bar),                 # top bar
-        (x0 + slant, y1 - bar),                              # diagonal, inner edge
-        (x1, y1 - bar), (x1, y1), (x0, y1), (x0, y1 - bar),  # bottom bar
-        (x1 - slant, y0 + bar),                              # diagonal, outer edge
-        (x0, y0 + bar),
-    ]
+# Pillow does not anti-alias polygons, so draw large and scale down.
+OVERSAMPLE = 8
 
 
 def _render(size: int, *, scale: float, source: Image.Image | None = None) -> Image.Image:
@@ -92,21 +51,26 @@ def _render(size: int, *, scale: float, source: Image.Image | None = None) -> Im
         image = source.convert("RGB").resize((size, size), Image.LANCZOS)
         if scale >= STANDARD_SCALE:
             return image
-        # Maskable: inset the photo on the app's backdrop so nothing important is
-        # cropped away by the platform's mask.
-        canvas = _backdrop(size)
+        # Maskable: inset the photo so nothing important is cropped away by the
+        # platform's mask.
+        canvas = Image.new("RGB", (size, size), CLAY)
         inset = int(size * scale)
         canvas.paste(image.resize((inset, inset), Image.LANCZOS),
                      ((size - inset) // 2, (size - inset) // 2))
         return canvas
 
-    image = _backdrop(size)
-    draw = ImageDraw.Draw(image, "RGBA")
-    points = _z_polygon(size, scale)
-    offset = max(1, size // 96)
-    draw.polygon([(x + offset, y + offset) for x, y in points], fill=(*MARK_SHADOW, 150))
-    draw.polygon(points, fill=(*MARK, 255))
-    return image
+    side = size * OVERSAMPLE
+    image = Image.new("RGB", (side, side), CLAY)
+    draw = ImageDraw.Draw(image)
+    unit = side * scale / MARK_SPAN
+
+    def place(points):
+        return [((x - 20) * unit + side / 2, (y - 20) * unit + side / 2) for x, y in points]
+
+    for bar in BARS:
+        draw.polygon(place(bar), fill=CREAM)
+    draw.polygon(place(DIAGONAL), fill=GOLD)
+    return image.resize((size, size), Image.LANCZOS)
 
 
 def main() -> int:
@@ -134,8 +98,9 @@ def main() -> int:
     _render(180, scale=STANDARD_SCALE, source=source).save(apple, optimize=True)
     written.append(apple)
 
+    # A browser tab has 16 pixels to spend, so the mark fills more of it there.
     favicon = OUTPUT_DIR / "favicon.ico"
-    _render(256, scale=STANDARD_SCALE, source=source).save(
+    _render(256, scale=0.72, source=source).save(
         favicon, sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
     written.append(favicon)
 

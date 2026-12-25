@@ -4,8 +4,8 @@ import { api } from '../lib/api'
 import { useDebouncedValue } from '../lib/debounce'
 import { airQualityLabel, heatAdvisory, weatherGlyph } from '../lib/weather-icons'
 import type { WeatherGlyph } from '../lib/weather-icons'
-import { BackLink, CapsuleToast, GlassSurface, LargeTitleHeader, ListGroup, ListRow, PressableButton, Skeleton } from '../components/ios'
-import { CloudIcon, RainIcon, SunCloudIcon, SunIcon } from '../components/icons'
+import { BackLink, CapsuleToast, Surface, LargeTitleHeader, ListGroup, ListRow, Button, Skeleton } from '../components/legacy'
+import { CloudIcon, RainIcon, SunCloudIcon, SunIcon } from '../components/legacy-icons'
 import { ErrorNote } from '../components/ErrorNote'
 import { useTheme } from '../lib/theme-context'
 
@@ -65,14 +65,14 @@ export function Weather() {
     )
   }
 
-  return <main className="app">
+  return <main className="legacy app">
     <LargeTitleHeader title="Weather" subtitle="Search any city for live conditions and the week ahead." />
 
     <div className="search-field">
       <span className="lens" aria-hidden />
       <input className="search-input" aria-label="Search city" value={query} onChange={event => { setQuery(event.target.value); setPlace(null) }} placeholder="Search a city…" />
     </div>
-    <div className="weather-tools"><PressableButton variant="secondary" className="small" onClick={locate}>Use my location</PressableButton></div>
+    <div className="weather-tools"><Button variant="secondary" className="small" onClick={locate}>Use my location</Button></div>
     {locationError && <CapsuleToast tone="error">{locationError}</CapsuleToast>}
     {saved.length > 0 && (
       <ul className="saved-places" aria-label="Saved places">
@@ -96,7 +96,7 @@ export function Weather() {
               : places.data?.results?.length
                 ? places.data.results.map(result => (
                     <ListRow key={`${result.latitude}:${result.longitude}`} label={`${result.name}${result.country ? `, ${result.country}` : ''}`}>
-                      <span className="row-actions"><PressableButton className="small" onClick={() => choose(result)}>Use</PressableButton></span>
+                      <span className="row-actions"><Button className="small" onClick={() => choose(result)}>Use</Button></span>
                     </ListRow>
                   ))
                 : <ListRow label="No matching places" />}
@@ -107,7 +107,7 @@ export function Weather() {
     {place && weather.isError && <ErrorNote error={weather.error} onRetry={() => weather.refetch()} />}
 
     {place && weather.data && <>
-      <GlassSurface className="current-weather">
+      <Surface className="current-weather">
         <div className="current-weather-head">
           <div className="place">
             <h2>{place.name}{place.country && <span className="country">, {place.country}</span>}</h2>
@@ -127,18 +127,18 @@ export function Weather() {
               might need to act on today. */}
           {advisory && <span className="chip warn" title={weather.data.class_suspension?.reason ?? undefined}>Heat index advisory</span>}
         </div>
-      </GlassSurface>
+      </Surface>
 
       {weather.data.hourly.length > 0 && <section className="hourly-strip" aria-label="Hourly forecast">{weather.data.hourly.slice(0, 24).map(hour => <div className="hour-card" key={hour.time_local}><b>{hour.time_local.slice(11, 16)}</b><span>{weatherGlyph(hour.weather_code) === 'sun' ? '☀' : weatherGlyph(hour.weather_code) === 'rain' ? '☂' : '☁'}</span><strong>{hour.temperature_2m}°</strong><i style={{ height: `${hour.precipitation_probability}%` }} title={`${hour.precipitation_probability}% precipitation`} /></div>)}</section>}
 
       <div className="day-grid">
         {weather.data.daily.map(day => (
-          <GlassSurface key={day.time_local} tier="thin" className="day-card">
+          <Surface key={day.time_local} tier="thin" className="day-card">
             <b className="day-name">{dayName(day.time_local)}</b>
             <span className={`day-icon ${weatherGlyph(day.weather_code)}`}><DayGlyph glyph={weatherGlyph(day.weather_code)} /></span>
             <p className="day-temp">{day.temp_max}°<span className="day-low"> / {day.temp_min}°</span></p>
             <small className="day-desc">{day.description}<br />Feels {day.feels_like_min}–{day.feels_like_max}° · {day.precipitation_probability}% rain · wind {day.wind_speed_max}</small>
-          </GlassSurface>
+          </Surface>
         ))}
       </div>
     </>}
