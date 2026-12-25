@@ -113,7 +113,7 @@ option { background: var(--card); color: var(--ink); }
 .search-field input { flex: 1; min-width: 0; min-height: 2.875rem; border: 0; background: none; color: var(--ink); outline: 0; }
 .search-field input::-webkit-search-cancel-button { filter: grayscale(1); }
 .search-field:focus-within { outline: 3px solid var(--focus); outline-offset: 1px; }
-.with-button { display: flex; gap: .625rem; } .with-button > :first-child { flex: 1; min-width: 0; }
+.with-button { display: flex; align-items: flex-end; gap: .625rem; } .with-button > :first-child { flex: 1; min-width: 0; }
 
 .segmented { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid var(--edge); border-radius: var(--radius-control); max-width: 100%; }
 .segmented button { flex: 1 0 auto; min-height: 2.375rem; padding: 0 .8125rem; border: 0; border-radius: 1.125rem; background: none; font-weight: 650; font-size: .9375rem; }
