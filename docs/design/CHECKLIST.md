@@ -50,11 +50,11 @@ Branches are the `design/…` branches in [PROGRESS.md](PROGRESS.md). "Checked" 
 | Server list: Zephyr in, not in, unknown | S | servers | ☑ |
 | Add Zephyr (invite link), sign out | S | servers | ☑ |
 | Overview: bot in, not in, offline, unknown | M | servers | ☑ |
-| Music: playing, paused, nothing playing, not connected, offline | M | music | ☐ |
-| Music: add a song, play next, add from playlist | M | music | ☐ |
-| Queue: move, remove, undo, clear, shuffle, changed by someone else | M | music | ☐ |
-| Loop, volume, autoplay, seek, stop, audio effects | M | music | ☐ |
-| Playlists: save, edit, share, delete, Spotify import | M | music | ☐ |
+| Music: playing, paused, nothing playing, not connected, offline | M | music | ☑ |
+| Music: add a song, play next, add from playlist | M | music | ☑ |
+| Queue: move, remove, undo, clear, shuffle, changed by someone else | M | music | ☑ |
+| Loop, volume, autoplay, seek, stop, audio effects | M | music | ☑ |
+| Playlists: save, edit, share, delete, Spotify import | M | music | ☑ |
 | Alerts: list, none, add, edit, pause, preview, delete | M | manage | ☐ |
 | Alerts: daily, severe weather, class suspension | M | manage | ☐ |
 | AI: status, use, personas (add, edit, default, delete) | M | manage | ☐ |
