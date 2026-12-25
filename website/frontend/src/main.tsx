@@ -13,5 +13,6 @@ import './styles/shell.css'
 import './styles/public.css'
 import './styles/weather.css'
 import './styles/server.css'
+import './styles/music.css'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><ThemeProvider><QueryClientProvider client={queryClient}><BrowserRouter><App /></BrowserRouter></QueryClientProvider></ThemeProvider></StrictMode>)
