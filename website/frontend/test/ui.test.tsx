@@ -1,6 +1,7 @@
+import { HourChart } from '../src/components/HourChart'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { Field, ListGroup, ListRow, SegmentedControl, Sheet, Slider, Toggle } from '../src/components/ui'
 
@@ -69,5 +70,32 @@ describe('Sheet', () => {
     expect(screen.getByRole('dialog', { name: 'Import from Spotify' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     expect(close).toHaveBeenCalledWith(false)
+  })
+})
+
+describe('hour chart', () => {
+  it('reads the hour under the pointer, not counting the scale on the left', () => {
+    const hours = Array.from({ length: 24 }, (_, i) => ({ time_local: `2026-06-01T${String(i).padStart(2, '0')}:00`, temperature_2m: 30, apparent_temperature: 30 + i, precipitation_probability: i, weather_code: 1 }))
+    const { container } = render(<HourChart hours={hours} units="metric" />)
+    vi.spyOn(container.querySelector('.bars')!, 'getBoundingClientRect').mockReturnValue({ left: 44, width: 240 } as DOMRect)
+    const plot = screen.getByRole('slider', { name: 'Hour of the forecast' })
+    fireEvent(plot, new MouseEvent('pointerdown', { bubbles: true, clientX: 46 }))
+    expect(plot).toHaveAttribute('aria-valuenow', '0')
+    fireEvent(plot, new MouseEvent('pointerdown', { bubbles: true, clientX: 280 }))
+    expect(plot).toHaveAttribute('aria-valuenow', '23')
+  })
+})
+
+describe('sheet focus', () => {
+  it('goes back to what opened it', async () => {
+    function Page() {
+      const [open, setOpen] = useState(false)
+      return <><button onClick={() => setOpen(true)}>Open it</button><Sheet open={open} onOpenChange={setOpen} title="A sheet">Words</Sheet></>
+    }
+    render(<Page />)
+    const opener = screen.getByRole('button', { name: 'Open it' })
+    opener.focus(); fireEvent.click(opener)
+    fireEvent.click(await screen.findByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(opener).toHaveFocus())
   })
 })

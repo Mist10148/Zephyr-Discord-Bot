@@ -21,7 +21,8 @@ export function HourChart({ hours, units }: { hours: WeatherHour[]; units: Units
   const words = `${dayAndHour(hour.time_local, shown[0].time_local)}: ${hour.precipitation_probability == null ? 'no rain data' : `${percent(hour.precipitation_probability)} chance of rain`}, feels like ${withUnit(hour.apparent_temperature, units, 'temperature')}`
 
   const point = (event: PointerEvent<HTMLDivElement>) => {
-    const box = event.currentTarget.getBoundingClientRect()
+    // From the bars, not the plot: the scale takes up room on the left of it.
+    const box = event.currentTarget.querySelector('.bars')!.getBoundingClientRect()
     setPicked(Math.max(0, Math.min(shown.length - 1, Math.floor((event.clientX - box.left) / box.width * shown.length))))
   }
   const step = (event: KeyboardEvent) => {

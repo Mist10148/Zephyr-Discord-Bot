@@ -1,11 +1,11 @@
 /* Weather. */
 .weather-tools { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .75rem; }
-.place-search { position: relative; flex: 1 1 18rem; }
+.place-search { position: relative; flex: 1 1 min(100%, 18rem); min-width: 0; }
 .place-results { position: absolute; z-index: 15; inset: calc(100% + .375rem) 0 auto; padding: .5rem 1.25rem; border-radius: var(--radius); background: var(--card); box-shadow: var(--float); max-height: 24rem; overflow-y: auto; }
 .dark .place-results { border: 1px solid var(--line); }
 .place-results > p { padding: .75rem 0; }
 .places { display: flex; flex-wrap: wrap; gap: .5rem; width: 100%; margin: 0; padding: 0; list-style: none; }
-.place { display: flex; align-items: center; }
+.place { display: flex; align-items: center; min-width: 0; max-width: 100%; } .place .pill { flex: 0 1 auto; min-width: 0; padding-block: .375rem; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .place-forget { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin-left: -.25rem; border: 0; border-radius: 50%; background: none; color: var(--muted); }
 .place-forget:hover { background: var(--soft); color: var(--ink); }
 
@@ -69,3 +69,11 @@
   .hour-axis span:not(:nth-child(6n + 1)) { visibility: hidden; }
   .week li { gap: .375rem; }
 }
+/* The rain falls into place once, when the forecast arrives. It does not loop. */
+.sky-rain path { animation: drop .5s var(--ease); } .sky-rain path:nth-child(2n) { animation-duration: .7s; }
+@keyframes drop { from { transform: translate(12px, -34px); opacity: 0; } }
+/* The drawings side by side, on the shared parts page. */
+.skies { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--gap); } .skies figure { margin: 0; }
+.sky-sample { position: relative; height: 9rem; overflow: hidden; border-radius: var(--radius); background: var(--slab); color: var(--slab-ink); }
+/* 320 px with larger text: the bar gives way, because the numbers beside it say the same. */
+@media (max-width: 359px) { .now { padding-bottom: 9rem; } .week .range { display: none; } .week li { justify-content: space-between; } }
