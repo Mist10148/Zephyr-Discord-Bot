@@ -1,82 +1,97 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'react-router-dom'
-import { api } from '../lib/api'
-import type { GuildOverview as Overview } from '../types/api'
+import { Link } from 'react-router-dom'
 import { GuildIcon } from '../components/DiscordAvatar'
 import { ErrorNote } from '../components/ErrorNote'
-import { GuildShell } from '../components/GuildNav'
-import { BackLink, GlassSurface, LargeTitleHeader, ListGroup, ListRow, SectionLabel, Skeleton, WidgetGrid } from '../components/ios'
+import { Icon } from '../components/icons'
+import { ButtonLink, Notice, Skeleton, Slab, Status } from '../components/ui'
+import { restingUntil, useAIUsage } from '../lib/ai'
+import { api } from '../lib/api'
+import { useMe } from '../lib/auth'
+import { alertName, channelName, moduleName, nameOf, useGuild, useGuildId } from '../lib/guild'
+import { useGuildMeta, usePlayer } from '../lib/player'
+import { clockLabel } from '../lib/weather'
+import type { GuildOverview as Overview, WeatherSubList } from '../types/api'
 
-function presence(botPresent: boolean | null) {
-  if (botPresent === null) return { text: 'Unknown', tone: 'unknown' }
-  return botPresent ? { text: 'In this server', tone: 'ok' } : { text: 'Not in this server', tone: 'off' }
-}
-
-const SECTIONS = [
-  { path: 'music', label: 'Music', detail: 'Now playing, queue and playlists' },
-  { path: 'weather-alerts', label: 'Weather alerts', detail: 'Daily digests and severe-weather watches' },
-  { path: 'ai', label: 'AI', detail: 'Personas, usage, and channel memory' },
-  { path: 'settings', label: 'Settings', detail: 'Prefix, DJ role, music channels' },
-  { path: 'audit', label: 'Audit log', detail: 'Who changed what, from where' },
-]
+const ALERTS_SHOWN = 4
 
 export function GuildOverview() {
-  const { guildId } = useParams()
-  // Flat array key with the interpolated dependency, and `enabled` for the
-  // dependent fetch -- the convention the weather page already uses.
-  // No refetchInterval: guild settings are static. Polling belongs to the player
-  // snapshot, not here.
-  const guild = useQuery({ queryKey: ['guild', guildId], queryFn: () => api<Overview>(`/guilds/${guildId}`), enabled: !!guildId })
-
-  if (guild.isPending) return <main className="app"><Skeleton lines={6} /></main>
-  // 403 and 404 arrive with a message from the API envelope, so no per-status
-  // branching is needed -- and deliberately no redirect to /login, because 403 is
-  // not 401 and being signed in but lacking access is a different situation.
-  if (guild.error || !guild.data) return <main className="app"><LargeTitleHeader title="No access" /><ErrorNote error={guild.error} onRetry={() => guild.refetch()} /><BackLink to="/g">All servers</BackLink></main>
+  const guild = useGuild(useGuildId())
+  if (guild.isPending) return <main className="page"><Skeleton title /></main>
+  if (!guild.data) return <main className="page"><h1>Overview</h1><ErrorNote error={guild.error} onRetry={() => guild.refetch()} /></main>
 
   const g = guild.data
-  const bot = presence(g.bot_present)
-  const facts = [
-    { k: 'Locale', v: g.locale },
-    { k: 'Timezone', v: g.timezone },
-    { k: 'Default volume', v: `${g.default_volume}%` },
-    { k: 'DJ role', v: g.dj_role_id ?? 'Not set' },
-    { k: 'Music channels', v: g.music_channel_ids.length ? g.music_channel_ids.join(', ') : 'Any channel' },
-    { k: 'Enabled modules', v: g.enabled_cogs.join(' · ') },
-    { k: 'Your role', v: g.owner ? 'Owner' : 'Manager' },
-  ]
-
-  return <main className="app"><GuildShell guildId={guildId}>
-    <header className="guild-head">
+  const absent = g.bot_present === false
+  return <main className="page">
+    <header className="server-head">
       <GuildIcon name={g.name} iconUrl={g.icon_url} large />
-      <div>
-        <h1>{g.name}</h1>
-        <p className="subtitle">{g.owner ? 'You own this server' : 'You manage this server'}</p>
-      </div>
+      <div><h1>{g.name}</h1><p>{g.bot_present === null ? <Status tone="unknown">Can’t tell if Zephyr is here</Status> : absent ? <Status tone="off">Zephyr isn’t here yet</Status> : <Status tone="good">Zephyr is here</Status>}<span className="muted">{g.owner ? 'You own this server' : 'You manage this server'}</span></p></div>
     </header>
+    {absent ? <Invite /> : <Playing guildId={g.id} />}
+    <div className="overview">
+      <Alerts guildId={g.id} />
+      <SettingsCard guild={g} named={!absent} />
+      <AI guildId={g.id} />
+    </div>
+  </main>
+}
 
-    <WidgetGrid className="overview-stats">
-      <GlassSurface><h2>Prefix</h2><p className="stat-value mono">{g.prefix}</p></GlassSurface>
-      <GlassSurface><h2>Zephyr</h2><p className="stat-row"><i className={`dot lg ${bot.tone}`} aria-hidden />{bot.text}</p></GlassSurface>
-    </WidgetGrid>
+function Invite() {
+  const me = useMe()
+  return <Notice tone="info" title="Add Zephyr to use any of this" action={me.data?.invite_url && <a className="button primary small" href={me.data.invite_url}>Add Zephyr</a>}>You can look around and change settings now. They start working once Zephyr joins.</Notice>
+}
 
-    <SectionLabel>Configuration</SectionLabel>
-    <ListGroup>
-      {facts.map(fact => <ListRow key={fact.k} label={fact.k}><span className="row-value">{fact.v}</span></ListRow>)}
-    </ListGroup>
+function Playing({ guildId }: { guildId: string }) {
+  const player = usePlayer(guildId)
+  const data = player.data
+  const track = data?.live ? data.track : null
+  return <Slab className="overview-music">
+    {track?.thumbnail && <img className="art" src={track.thumbnail} alt="" referrerPolicy="no-referrer" />}
+    <div className="row-text">
+      <p>{track ? `${data?.paused ? 'Paused' : 'Playing'}${data?.voice_channel_name ? ` in ${data.voice_channel_name}` : ''}` : 'Music'}</p>
+      <h2>{track ? track.title : player.isPending ? 'Checking what’s playing…' : player.error ? 'Can’t reach the player' : 'Nothing is playing'}</h2>
+    </div>
+    <ButtonLink to={`/g/${guildId}/music`} icon="note">{track ? 'Open the player' : 'Open Music'}</ButtonLink>
+  </Slab>
+}
 
-    <SectionLabel>Sections</SectionLabel>
-    <ListGroup>
-      {SECTIONS.map(section => <ListRow key={section.path} to={`/g/${g.id}/${section.path}`} label={section.label} detail={section.detail} className="strong-row" />)}
-    </ListGroup>
+function Alerts({ guildId }: { guildId: string }) {
+  const subs = useQuery({ queryKey: ['weather-subs', guildId], queryFn: () => api<WeatherSubList>(`/guilds/${guildId}/weather-subs`) })
+  const meta = useGuildMeta(guildId)
+  const list = subs.data?.subscriptions ?? []
+  const on = list.filter(sub => sub.enabled).length
+  return <section aria-labelledby="alerts">
+    <h2 id="alerts">Weather alerts</h2>
+    {subs.isPending && <Skeleton shape="text" />}
+    {subs.error && !subs.data && <ErrorNote error={subs.error} onRetry={() => subs.refetch()} />}
+    {subs.data && <p className="muted">{list.length === 0 ? 'None yet. Zephyr can post the forecast each morning, or warn you about storms and heat.' : `${on} on${on < list.length ? `, ${list.length - on} paused` : ''}`}</p>}
+    {list.length > 0 && <ul className="list">{list.slice(0, ALERTS_SHOWN).map(sub => <li key={sub.id} className="row"><span className="row-text"><span className="row-label">{alertName(sub)}</span><span className="row-detail">{sub.location}{sub.schedule_local_time && ` at ${clockLabel(`2000-01-01T${sub.schedule_local_time}`)}`}, posts in {channelName(meta.data?.channels, sub.channel_id)}</span></span>{!sub.enabled && <span className="tag">Paused</span>}</li>)}</ul>}
+    <Link className="text-link go" to={`/g/${guildId}/weather-alerts`}>{list.length ? 'Manage alerts' : 'Set up an alert'}</Link>
+  </section>
+}
 
-    {/* Only rendered when there is something to say. The old version emitted an
-        empty glass card whenever both caveats were false. */}
-    {(g.defaults_applied || g.bot_present === false) && <GlassSurface tier="thin">
-      {g.defaults_applied && <p className="muted">This server has not been configured yet, so these are Zephyr's defaults.</p>}
-      {g.bot_present === false && <p className="muted">Zephyr is not in this server, so these settings are not doing anything yet.</p>}
-    </GlassSurface>}
+function SettingsCard({ guild: g, named }: { guild: Overview; named: boolean }) {
+  const meta = useGuildMeta(named ? g.id : undefined)
+  const unknown = meta.isLoading ? 'Loading…' : 'Name not available'
+  const channels = g.music_channel_ids.map(id => nameOf(meta.data?.channels, id, '')).filter(Boolean)
+  return <section className="surface" aria-labelledby="settings">
+    <h2 id="settings">Settings</h2>
+    {g.defaults_applied && <p className="muted">Nobody has changed these yet, so they are Zephyr’s defaults.</p>}
+    <dl className="facts">
+      <div><dt>Starting volume</dt><dd>{g.default_volume}%</dd></div>
+      <div><dt>Who controls music</dt><dd>{g.dj_role_id ? `@${nameOf(meta.data?.roles, g.dj_role_id, unknown)}`.replace(/^@(?=Loading|Name not)/, '') : 'Anyone in the voice channel'}</dd></div>
+      <div><dt>Music commands in</dt><dd>{g.music_channel_ids.length === 0 ? 'Any channel' : channels.length ? channels.map(name => `#${name}`).join(', ') : `${g.music_channel_ids.length} channel${g.music_channel_ids.length === 1 ? '' : 's'}`}</dd></div>
+      <div><dt>Switched on</dt><dd>{g.enabled_cogs.length ? g.enabled_cogs.map(moduleName).join(', ') : 'Nothing'}</dd></div>
+    </dl>
+    <Link className="text-link go" to={`/g/${g.id}/settings`}>Change settings</Link>
+  </section>
+}
 
-    <BackLink to="/g">All servers</BackLink>
-  </GuildShell></main>
+function AI({ guildId }: { guildId: string }) {
+  const usage = useAIUsage(guildId)
+  const resting = restingUntil(usage.data)
+  return <section aria-labelledby="ai">
+    <h2 id="ai">AI</h2>
+    <p className="ai-ready"><Icon name={resting ? 'pause' : 'chat'} size={20} />{usage.isPending ? 'Checking…' : usage.error ? 'Can’t tell if the AI is ready' : resting ? `Resting until ${resting}` : 'Ready to answer'}</p>
+    <Link className="text-link go" to={`/g/${guildId}/ai`}>Personalities and memory</Link>
+  </section>
 }

@@ -1,148 +1,122 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { api } from '../lib/api'
-import { useDebouncedValue } from '../lib/debounce'
-import { airQualityLabel, heatAdvisory, weatherGlyph } from '../lib/weather-icons'
-import type { WeatherGlyph } from '../lib/weather-icons'
-import { BackLink, CapsuleToast, GlassSurface, LargeTitleHeader, ListGroup, ListRow, PressableButton, Skeleton } from '../components/ios'
-import { CloudIcon, RainIcon, SunCloudIcon, SunIcon } from '../components/icons'
+import { HourChart } from '../components/HourChart'
 import { ErrorNote } from '../components/ErrorNote'
+import { Icon } from '../components/icons'
+import { PlaceSearch } from '../components/PlaceSearch'
+import { Sky } from '../components/Sky'
+import { Button, Notice, Skeleton, Slab } from '../components/ui'
+import type { Units } from '../lib/preferences'
 import { useTheme } from '../lib/theme-context'
-
-type Place = { name: string; country?: string; latitude: number; longitude: number }
-type Weather = {
-  current: { temperature: number | null; feels_like: number | null; humidity: number | null; wind_speed: number | null; precipitation: number | null; description: string; weather_code: number | null }
-  hourly: Array<{ time_local: string; temperature_2m: number; precipitation_probability: number; weather_code: number | null }>
-  daily: Array<{ time_local: string; temp_max: number; temp_min: number; feels_like_max: number; feels_like_min: number; precipitation_probability: number; wind_speed_max: number; description: string; weather_code: number | null }>
-  air_quality: { european_band: string | null; european_aqi: number | null; us_aqi: number | null; pm10: number | null; pm2_5: number | null; ozone: number | null; nitrogen_dioxide: number | null } | null
-  class_suspension: { level: string; reason: string | null } | null
-}
-
-// The day cards use the three-glyph set; the hero always uses the sun-behind-cloud
-// mark, which is the page's identity rather than a reading of the forecast.
-function DayGlyph({ glyph }: { glyph: WeatherGlyph }) {
-  if (glyph === 'sun') return <SunIcon />
-  if (glyph === 'rain') return <RainIcon />
-  return <CloudIcon />
-}
-
-// "2026-08-01" -> "Mon". The API sends a local date string, so parsing it as UTC
-// and formatting in the viewer's zone could shift it a day; splitting keeps it
-// literal.
-function dayName(dateLocal: string) {
-  const [year, month, day] = dateLocal.split('-').map(Number)
-  if (!year || !month || !day) return dateLocal
-  return new Date(year, month - 1, day).toLocaleDateString(undefined, { weekday: 'short' })
-}
+import { usePageTitle } from '../lib/title'
+import { toast } from '../lib/toast'
+import { NO_DATA, percent, temperatureUnit, withUnit } from '../lib/units'
+import { airQualityLabel, classAdvisory, clockLabel, dayLabel, DEFAULT_PLACE, MAX_PLACES, rainOutlook, readPlaces, samePlace, useWeather, weatherIcon, writePlaces } from '../lib/weather'
+import type { Place, WeatherDay, WeatherReport } from '../types/api'
 
 export function Weather() {
-  const [query, setQuery] = useState('Iloilo City')
-  const [place, setPlace] = useState<Place | null>(null)
-  const [saved, setSaved] = useState<Place[]>(() => { try { const items = JSON.parse(localStorage.getItem('zephyr-weather-places') ?? '[]'); return Array.isArray(items) ? items.slice(0, 6) : [] } catch { return [] } })
-  const [locationError, setLocationError] = useState<string | null>(null)
-  const { preferences } = useTheme()
-  const term = query.trim()
-  const search = useDebouncedValue(term, 250)
-  const places = useQuery({ queryKey: ['geocode', search], queryFn: () => api<{ results: Place[] }>(`/geocode?q=${encodeURIComponent(search)}`), enabled: search.length >= 2 })
-  // Still typing, or the request for what was typed is in flight. Without this the
-  // empty-result branch rendered "No matching places" on every keystroke.
-  const searching = term !== search || places.isLoading
-  const weather = useQuery({ queryKey: ['weather', place, preferences.units], queryFn: () => api<Weather>(`/weather?lat=${place!.latitude}&lon=${place!.longitude}&units=${preferences.units}`), enabled: !!place })
+  const { preferences: { units } } = useTheme()
+  const [saved, setSaved] = useState(readPlaces)
+  const [place, setPlace] = useState<Place>(() => saved[0] ?? DEFAULT_PLACE)
+  const [locating, setLocating] = useState(false)
+  const weather = useWeather(place, units)
+  usePageTitle('Weather', place.name)
 
-  const air = airQualityLabel(weather.data?.air_quality?.european_band)
-  const advisory = heatAdvisory(weather.data?.class_suspension?.level)
-  const samePlace = (a: Place | null, b: Place) => !!a && a.latitude === b.latitude && a.longitude === b.longitude
-  const persist = (updated: Place[]) => { setSaved(updated); try { localStorage.setItem('zephyr-weather-places', JSON.stringify(updated)) } catch { /* ignore */ } }
-  const choose = (next: Place) => { setPlace(next); setLocationError(null); persist([next, ...saved.filter(item => !samePlace(item, next))].slice(0, 6)) }
-  const forget = (gone: Place) => persist(saved.filter(item => !samePlace(item, gone)))
+  const keep = (places: Place[]) => { setSaved(places); writePlaces(places) }
+  // The last place opened goes first, because the page opens on it next time.
+  const choose = (next: Place) => { setPlace(next); keep([next, ...saved.filter(item => !samePlace(item, next))].slice(0, MAX_PLACES)) }
+  const forget = (gone: Place) => {
+    const before = saved
+    keep(saved.filter(item => !samePlace(item, gone)))
+    toast(`Removed ${gone.name}`, { action: { label: 'Undo', onClick: () => keep(before) } })
+  }
   const locate = () => {
-    setLocationError(null)
-    if (!navigator.geolocation) { setLocationError('This browser cannot share your location — search for your city instead.'); return }
+    if (!navigator.geolocation) { toast('This browser can’t share your location. Search for your city instead.', { tone: 'error' }); return }
+    setLocating(true)
     navigator.geolocation.getCurrentPosition(
-      position => choose({ name: 'Your location', latitude: position.coords.latitude, longitude: position.coords.longitude }),
-      failure => setLocationError(failure.code === failure.PERMISSION_DENIED ? 'Location permission is off for this site.' : 'Could not get a fix — search for your city instead.'),
-      { timeout: 10000 },
+      position => { setLocating(false); choose({ name: 'Your location', latitude: position.coords.latitude, longitude: position.coords.longitude }) },
+      failure => { setLocating(false); toast(failure.code === failure.PERMISSION_DENIED ? 'Location is blocked for this site. Allow it in your browser, or search for your city.' : 'Your location could not be found. Search for your city instead.', { tone: 'error' }) },
+      { timeout: 10_000 },
     )
   }
 
-  return <main className="app">
-    <LargeTitleHeader title="Weather" subtitle="Search any city for live conditions and the week ahead." />
-
-    <div className="search-field">
-      <span className="lens" aria-hidden />
-      <input className="search-input" aria-label="Search city" value={query} onChange={event => { setQuery(event.target.value); setPlace(null) }} placeholder="Search a city…" />
+  return <main className="page weather">
+    <div className="weather-tools">
+      <PlaceSearch onPick={choose} />
+      <Button variant="secondary" icon="pin" onClick={locate} disabled={locating}>{locating ? 'Finding you…' : 'Use my location'}</Button>
+      {saved.length > 0 && <ul className="places" aria-label="Saved places">{saved.map(item => <li key={`${item.latitude}:${item.longitude}`} className="place">
+        <button type="button" className="pill" aria-current={samePlace(place, item) ? 'true' : undefined} onClick={() => choose(item)}>{item.name}</button>
+        <button type="button" className="place-forget" aria-label={`Remove ${item.name}`} onClick={() => forget(item)}><Icon name="close" size={16} /></button>
+      </li>)}</ul>}
     </div>
-    <div className="weather-tools"><PressableButton variant="secondary" className="small" onClick={locate}>Use my location</PressableButton></div>
-    {locationError && <CapsuleToast tone="error">{locationError}</CapsuleToast>}
-    {saved.length > 0 && (
-      <ul className="saved-places" aria-label="Saved places">
-        {saved.map(item => {
-          const active = samePlace(place, item)
-          return <li key={`${item.latitude}:${item.longitude}`} className={`chip saved-place${active ? ' active' : ''}`}>
-            <button type="button" className="saved-place-pick" aria-current={active ? 'true' : undefined} onClick={() => choose(item)}>{item.name}</button>
-            <button type="button" className="saved-place-remove" aria-label={`Remove ${item.name}`} onClick={() => forget(item)}>×</button>
-          </li>
-        })}
-      </ul>
-    )}
-
-    {!place && (term.length >= 2 && !searching && places.isError
-      ? <ErrorNote error={places.error} onRetry={() => places.refetch()} />
-      : <ListGroup>
-          {term.length < 2
-            ? <ListRow label="Type at least two letters" />
-            : searching
-              ? <ListRow label="Searching…" />
-              : places.data?.results?.length
-                ? places.data.results.map(result => (
-                    <ListRow key={`${result.latitude}:${result.longitude}`} label={`${result.name}${result.country ? `, ${result.country}` : ''}`}>
-                      <span className="row-actions"><PressableButton className="small" onClick={() => choose(result)}>Use</PressableButton></span>
-                    </ListRow>
-                  ))
-                : <ListRow label="No matching places" />}
-        </ListGroup>
-    )}
-
-    {place && weather.isPending && <Skeleton lines={5} />}
-    {place && weather.isError && <ErrorNote error={weather.error} onRetry={() => weather.refetch()} />}
-
-    {place && weather.data && <>
-      <GlassSurface className="current-weather">
-        <div className="current-weather-head">
-          <div className="place">
-            <h2>{place.name}{place.country && <span className="country">, {place.country}</span>}</h2>
-            <p className="current-desc">{weather.data.current.description}</p>
-          </div>
-          <SunCloudIcon className="hero-icon" />
-          <div className="current-temp">{weather.data.current.temperature}°</div>
-        </div>
-        <div className="chip-strip">
-          {weather.data.current.feels_like !== null && <span className="chip">Feels like {weather.data.current.feels_like}°</span>}
-          {weather.data.current.humidity != null && <span className="chip">Humidity {weather.data.current.humidity}%</span>}
-          {weather.data.current.wind_speed != null && <span className="chip">Wind {weather.data.current.wind_speed}</span>}
-          {weather.data.current.precipitation != null && <span className="chip">Rain {weather.data.current.precipitation}</span>}
-          {air && <details className="chip air-detail"><summary>Air quality · {air}</summary><div>EU {weather.data.air_quality?.european_aqi ?? '—'} · US {weather.data.air_quality?.us_aqi ?? '—'}<br />PM2.5 {weather.data.air_quality?.pm2_5 ?? '—'} · PM10 {weather.data.air_quality?.pm10 ?? '—'}<br />Ozone {weather.data.air_quality?.ozone ?? '—'} · NO₂ {weather.data.air_quality?.nitrogen_dioxide ?? '—'}</div></details>}
-          {/* Surfaced from class_suspension, which the API has always computed and
-              the old UI never showed. It is the one thing on this page a reader
-              might need to act on today. */}
-          {advisory && <span className="chip warn" title={weather.data.class_suspension?.reason ?? undefined}>Heat index advisory</span>}
-        </div>
-      </GlassSurface>
-
-      {weather.data.hourly.length > 0 && <section className="hourly-strip" aria-label="Hourly forecast">{weather.data.hourly.slice(0, 24).map(hour => <div className="hour-card" key={hour.time_local}><b>{hour.time_local.slice(11, 16)}</b><span>{weatherGlyph(hour.weather_code) === 'sun' ? '☀' : weatherGlyph(hour.weather_code) === 'rain' ? '☂' : '☁'}</span><strong>{hour.temperature_2m}°</strong><i style={{ height: `${hour.precipitation_probability}%` }} title={`${hour.precipitation_probability}% precipitation`} /></div>)}</section>}
-
-      <div className="day-grid">
-        {weather.data.daily.map(day => (
-          <GlassSurface key={day.time_local} tier="thin" className="day-card">
-            <b className="day-name">{dayName(day.time_local)}</b>
-            <span className={`day-icon ${weatherGlyph(day.weather_code)}`}><DayGlyph glyph={weatherGlyph(day.weather_code)} /></span>
-            <p className="day-temp">{day.temp_max}°<span className="day-low"> / {day.temp_min}°</span></p>
-            <small className="day-desc">{day.description}<br />Feels {day.feels_like_min}–{day.feels_like_max}° · {day.precipitation_probability}% rain · wind {day.wind_speed_max}</small>
-          </GlassSurface>
-        ))}
-      </div>
-    </>}
-
-    <BackLink to="/">Back home</BackLink>
+    {weather.data
+      ? <Forecast place={place} report={weather.data} units={units} />
+      : <><h1>{place.name}</h1>{weather.isError ? <ErrorNote error={weather.error} title="The forecast didn’t load" onRetry={() => weather.refetch()} /> : <Skeleton shape="slab" label={`Loading the forecast for ${place.name}`} />}</>}
   </main>
+}
+
+function Forecast({ place, report, units }: { place: Place; report: WeatherReport; units: Units }) {
+  const { current } = report
+  const advisory = classAdvisory(report, units)
+  return <>
+    <Slab className="now">
+      <h1>{place.name}</h1>
+      {(place.admin1 || place.country) && <p>{[place.admin1, place.country].filter(Boolean).join(', ')}</p>}
+      <p className="now-temp">{current.temperature == null ? <span className="now-missing">{NO_DATA}</span> : <>{Math.round(current.temperature)}<sup>{temperatureUnit(units)}</sup></>}</p>
+      <p className="now-sky">{current.description}</p>
+      <p>Feels like {withUnit(current.feels_like, units, 'temperature')}</p>
+      {current.time_local && <p className="now-time">As of {clockLabel(current.time_local)}, local time</p>}
+      <Sky code={current.weather_code} local={current.time_local} />
+    </Slab>
+    {advisory && <Notice tone="warn" title={advisory.title}>{advisory.scale} Zephyr’s estimate, not an official order. Check with your school or LGU.</Notice>}
+    <div className="weather-body">
+      <section aria-labelledby="hours">
+        <h2 id="hours">Next 24 hours</h2>
+        <p className="outlook">{rainOutlook(report.hourly.slice(0, 24))}</p>
+        {report.hourly.length > 0 && <HourChart hours={report.hourly} units={units} />}
+      </section>
+      <div className="stack-lg">
+        <Details report={report} units={units} />
+        <Week days={report.daily} units={units} />
+      </div>
+    </div>
+  </>
+}
+
+function Details({ report: { current, air_quality: air }, units }: { report: WeatherReport; units: Units }) {
+  const label = airQualityLabel(air?.european_band)
+  const gases = [['PM2.5', air?.pm2_5], ['PM10', air?.pm10], ['Ozone', air?.ozone], ['Nitrogen dioxide', air?.nitrogen_dioxide]] as const
+  return <section className="surface" aria-labelledby="details">
+    <h2 id="details">Right now</h2>
+    <dl className="facts">
+      <div><dt>Humidity</dt><dd>{percent(current.humidity)}</dd></div>
+      <div><dt>Wind</dt><dd>{withUnit(current.wind_speed, units, 'speed')}</dd></div>
+      <div><dt>Rain falling</dt><dd>{withUnit(current.precipitation, units, 'length')}</dd></div>
+      <div><dt>Air quality</dt><dd>{label ?? NO_DATA}</dd></div>
+    </dl>
+    {air && <details className="more"><summary>Air quality details</summary><dl className="facts">
+      <div><dt>European index</dt><dd>{air.european_aqi ?? NO_DATA}</dd></div>
+      <div><dt>US index</dt><dd>{air.us_aqi ?? NO_DATA}</dd></div>
+      {gases.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value == null ? NO_DATA : `${value} µg/m³`}</dd></div>)}
+    </dl></details>}
+  </section>
+}
+
+function Week({ days, units }: { days: WeatherDay[]; units: Units }) {
+  const lows = days.flatMap(day => day.temp_min ?? []), highs = days.flatMap(day => day.temp_max ?? [])
+  if (!days.length) return null
+  const low = Math.min(...lows), span = Math.max(...highs) - low || 1
+  return <section aria-labelledby="week">
+    <h2 id="week">This week</h2>
+    <ul className="week">{days.map((day, i) => <li key={day.time_local}>
+      <b>{dayLabel(day.time_local, i)}</b>
+      <Icon name={weatherIcon(day.weather_code)} /><span className="sr-only">{day.description}, low</span>
+      <span className="tnum">{withUnit(day.temp_min, units, 'temperature')}</span>
+      <span className="range" aria-hidden>{day.temp_min != null && day.temp_max != null && <i style={{ left: `${(day.temp_min - low) / span * 100}%`, right: `${100 - (day.temp_max - low) / span * 100}%` }} />}</span>
+      <span className="sr-only">high</span><span className="tnum">{withUnit(day.temp_max, units, 'temperature')}</span>
+      <span className="week-rain tnum"><Icon name="rain" size={16} /><span className="sr-only">rain</span>{day.precipitation_probability == null ? '–' : percent(day.precipitation_probability)}</span>
+    </li>)}</ul>
+    <details className="more"><summary>Feels like and wind for each day</summary><div className="table-wrap" tabIndex={0} role="region" aria-label="Feels like and wind for each day"><table><thead><tr><th scope="col">Day</th><th scope="col">Sky</th><th scope="col">Feels like</th><th scope="col">Wind up to</th></tr></thead><tbody>
+      {days.map((day, i) => <tr key={day.time_local}><th scope="row">{dayLabel(day.time_local, i)}</th><td>{day.description}</td><td>{withUnit(day.feels_like_min, units, 'temperature')} to {withUnit(day.feels_like_max, units, 'temperature')}</td><td>{withUnit(day.wind_speed_max, units, 'speed')}</td></tr>)}
+    </tbody></table></div></details>
+  </section>
 }

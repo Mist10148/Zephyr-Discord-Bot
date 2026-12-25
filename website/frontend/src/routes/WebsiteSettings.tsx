@@ -1,28 +1,41 @@
-import { BackLink, GlassSurface, LargeTitleHeader, ListGroup, ListRow, SectionLabel, SegmentedControl } from '../components/ios'
+import type { ReactNode } from 'react'
+import { ListGroup, ListRow, PageHeader, SectionHead, SegmentedControl } from '../components/ui'
+import type { Preferences } from '../lib/preferences'
 import { useTheme } from '../lib/theme-context'
+import { usePageTitle } from '../lib/title'
+import { CATEGORY_LABELS, SORT_LABELS } from '../lib/server-list'
 
-const labels: Record<string, string> = { warm: 'Warm Glass', twilight: 'Twilight', forest: 'Forest', comfortable: 'Comfortable', compact: 'Compact', system: 'System', reduced: 'Reduced', metric: 'Metric', imperial: 'Imperial', cards: 'Cards', list: 'List', all: 'All', pinned: 'Pinned', installed: 'Installed', 'needs-bot': 'Needs Zephyr', unknown: 'Unknown', 'name-asc': 'Name A–Z', 'name-desc': 'Name Z–A', recent: 'Recently opened', status: 'Bot status', light: 'Light', dark: 'Dark', '90': '90%', '100': '100%', '110': '110%' }
-function Choice({ label, value, values, setting }: { label: string; value: string; values: string[]; setting: 'theme' | 'palette' | 'density' | 'textScale' | 'motion' | 'units' | 'dashboardView' | 'guildCategory' | 'guildSort' }) {
-  const { patchPreferences } = useTheme()
-  return <ListRow label={label}><SegmentedControl value={value} values={values} labels={labels} onChange={next => patchPreferences({ [setting]: next } as never)} /></ListRow>
+type Setting = { [Key in keyof Omit<Preferences, 'version'>]: { key: Key; label: string; detail?: string; options: Record<Preferences[Key], ReactNode> } }[keyof Omit<Preferences, 'version'>]
+
+const swatch = (palette: string, name: string) => <><i className={`swatch ${palette}`} aria-hidden />{name}</>
+const APPEARANCE: Setting[] = [
+  { key: 'theme', label: 'Theme', detail: '“System” follows your device', options: { light: 'Light', system: 'System', dark: 'Dark' } },
+  { key: 'palette', label: 'Colors', options: { warm: swatch('warm', 'Warm'), twilight: swatch('twilight', 'Twilight'), forest: swatch('forest', 'Forest') } },
+  { key: 'density', label: 'Spacing', detail: '“Compact” fits more on the screen', options: { comfortable: 'Comfortable', compact: 'Compact' } },
+  { key: 'textScale', label: 'Text size', options: { 90: 'Smaller', 100: 'Normal', 110: 'Larger' } },
+  { key: 'motion', label: 'Motion', detail: '“System” follows your device', options: { system: 'System', reduced: 'Reduced' } },
+]
+const WEATHER: Setting[] = [{ key: 'units', label: 'Units', options: { metric: '°C, km/h, mm', imperial: '°F, mph, in' } }]
+const SERVERS: Setting[] = [
+  { key: 'dashboardView', label: 'Show servers as', options: { cards: 'Cards', list: 'List' } },
+  { key: 'guildCategory', label: 'Show first', options: CATEGORY_LABELS },
+  { key: 'guildSort', label: 'Order', options: SORT_LABELS },
+]
+const ORDER: Partial<Record<Setting['key'], string[]>> = { textScale: ['90', '100', '110'] }
+
+function Group({ title, settings }: { title: string; settings: Setting[] }) {
+  const { preferences, patchPreferences } = useTheme()
+  return <section><SectionHead title={title} /><ListGroup>{settings.map(({ key, label, detail, options }) => <ListRow key={key} label={label} detail={detail}>
+    <SegmentedControl label={label} values={ORDER[key] ?? Object.keys(options)} labels={options} value={preferences[key]} onChange={value => patchPreferences({ [key]: value })} />
+  </ListRow>)}</ListGroup></section>
 }
+
 export function WebsiteSettings() {
-  const { preferences } = useTheme()
-  return <main className="app"><LargeTitleHeader title="Website settings" subtitle="Make Zephyr feel right on this browser." />
-    <SectionLabel>Appearance</SectionLabel><ListGroup>
-      <Choice label="Theme" setting="theme" value={preferences.theme} values={['light', 'system', 'dark']} />
-      <Choice label="Palette" setting="palette" value={preferences.palette} values={['warm', 'twilight', 'forest']} />
-      <Choice label="Density" setting="density" value={preferences.density} values={['comfortable', 'compact']} />
-      <Choice label="Text size" setting="textScale" value={preferences.textScale} values={['90', '100', '110']} />
-      <Choice label="Motion" setting="motion" value={preferences.motion} values={['system', 'reduced']} />
-    </ListGroup>
-    <SectionLabel>Defaults</SectionLabel><ListGroup>
-      <Choice label="Weather units" setting="units" value={preferences.units} values={['metric', 'imperial']} />
-      <Choice label="Server view" setting="dashboardView" value={preferences.dashboardView} values={['cards', 'list']} />
-      <Choice label="Server category" setting="guildCategory" value={preferences.guildCategory} values={['all', 'pinned', 'installed', 'needs-bot', 'unknown']} />
-      <Choice label="Server sort" setting="guildSort" value={preferences.guildSort} values={['pinned', 'recent', 'name-asc', 'name-desc', 'status']} />
-    </ListGroup>
-    <GlassSurface tier="thin" className="notice"><p>These preferences stay in this browser. Discord account data and private dashboard results are never saved here.</p></GlassSurface>
-    <BackLink to="/">Back home</BackLink>
+  usePageTitle('Website settings')
+  return <main className="page narrow web-settings">
+    <PageHeader title="Website settings" subtitle="Changes apply right away and are kept in this browser only. Server settings are inside each server." />
+    <Group title="Appearance" settings={APPEARANCE} />
+    <Group title="Weather" settings={WEATHER} />
+    <Group title="Server list" settings={SERVERS} />
   </main>
 }

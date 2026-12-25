@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { registerSW } from 'virtual:pwa-register'
-import { PressableButton } from './ios'
+import { Button } from './ui'
 
 export function PwaUpdate() {
   const [update, setUpdate] = useState<(() => void) | null>(null)
-  useEffect(() => { const refresh = registerSW({ onNeedRefresh() { setUpdate(() => () => refresh(true)) } }); return () => undefined }, [])
-  return update ? <div className="pwa-update" role="status">A new Zephyr version is ready.<PressableButton className="small" onClick={update}>Reload</PressableButton></div> : null
+  useEffect(() => { const refresh = registerSW({ onNeedRefresh() { setUpdate(() => () => refresh(true)) } }) }, [])
+  return update ? <div className="banner" role="status"><span>A new version of Zephyr is ready.</span><Button small variant="secondary" onClick={update}>Reload</Button></div> : null
 }

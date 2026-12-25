@@ -5,14 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!-- Per-scheme theme-color so the mobile browser chrome matches the page in both
          light and dark, rather than a single dark bar over a light UI. -->
-    <meta name="theme-color" content="#F0EEE6" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#1A1917" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#FAEBCB" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#17132A" media="(prefers-color-scheme: dark)" />
     <!-- Set the theme class before first paint so there is no light-then-dark flash.
          Mirrors resolveTheme() in src/lib/theme.tsx: an explicit stored choice wins,
          otherwise follow the OS. Inlined (not imported) because it must run before
          the module bundle loads. -->
     <script src="/theme-init.js"></script>
-    <meta name="description" content="Weather forecasts and Zephyr bot controls." />
+    <meta name="description" content="Weather, music and AI for your Discord server." />
     <link rel="icon" href="/icons/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" href="/icons/icon-192.png" />
     <!-- iOS ignores the web manifest and reads these instead, so an iPhone added to
@@ -21,7 +21,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Zephyr" />
-    <title>Zephyr Weather</title>
+    <title>Zephyr</title>
   </head>
   <body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
 </html>
