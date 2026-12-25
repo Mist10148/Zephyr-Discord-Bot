@@ -1,184 +1,159 @@
-import { useDeferredValue, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useDeferredValue, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api } from '../lib/api'
-import type { AIHistoryConversation, AIHistoryDetail, AIHistoryMessage, AIMessageRevision, AIUsage, Persona } from '../types/api'
-import { ErrorNote } from '../components/ErrorNote'
 import { ConfirmSheet } from '../components/ConfirmSheet'
-import { BackLink, Surface, IconButton, LargeTitleHeader, ListGroup, ListRow, Button, SectionLabel, Sheet, Skeleton } from '../components/legacy'
+import { ErrorNote } from '../components/ErrorNote'
+import { Icon } from '../components/icons'
+import { Transcript } from '../components/Transcript'
+import { Button, EmptyState, Field, IconButton, ListGroup, ListRow, PageHeader, SearchField, SectionHead, SegmentedControl, Sheet, Skeleton } from '../components/ui'
+import { restingUntil, useAIUsage } from '../lib/ai'
+import { savedAmount, useHistory } from '../lib/ai-history'
+import { api } from '../lib/api'
+import { nameOf, useGuildId } from '../lib/guild'
+import { useGuildMeta } from '../lib/player'
+import { toast } from '../lib/toast'
+import type { AIHistoryConversation, AIHistoryDetail, Persona } from '../types/api'
+
+// Keep in step with zephyr/db/ai.py.
+const MAX_NAME = 64, MAX_PROMPT = 4000, MAX_LABEL = 40, MAX_NOTE = 2000
 
 export function GuildAI() {
-  const { guildId = '' } = useParams()
-  const queryClient = useQueryClient()
-  const [name, setName] = useState('')
-  const [prompt, setPrompt] = useState('')
-  const [purging, setPurging] = useState<string | null>(null)
-  const [deleting, setDeleting] = useState<Persona | null>(null)
-  const [editing, setEditing] = useState<Persona | null>(null)
-  const [transcript, setTranscript] = useState<AIHistoryConversation | null>(null)
-  const [search, setSearch] = useState('')
-  const [category, setCategory] = useState('')
-  const [archived, setArchived] = useState('active')
-  const deferredSearch = useDeferredValue(search)
-
-  const personas = useQuery({ queryKey: ['ai-personas', guildId], queryFn: () => api<{ personas: Persona[] }>(`/guilds/${guildId}/ai/personas`) })
-  const memories = useQuery({
-    queryKey: ['ai-history', guildId, deferredSearch, category, archived],
-    queryFn: () => {
-      const params = new URLSearchParams()
-      if (deferredSearch.trim()) params.set('q', deferredSearch.trim())
-      if (category) params.set('category', category)
-      if (archived !== 'all') params.set('archived', archived === 'archived' ? 'true' : 'false')
-      const query = params.toString()
-      return api<{ entries: AIHistoryConversation[]; next_cursor: number | null }>(`/guilds/${guildId}/ai/history${query ? `?${query}` : ''}`)
-    },
-  })
-  const usage = useQuery({ queryKey: ['ai-usage', guildId], queryFn: () => api<AIUsage>(`/guilds/${guildId}/ai/usage`), refetchInterval: 10000 })
-
-  const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ['ai-personas', guildId] })
-    queryClient.invalidateQueries({ queryKey: ['ai-history', guildId] })
-  }
-  const save = useMutation({ mutationFn: () => api<Persona>(`/guilds/${guildId}/ai/personas`, { method: 'POST', body: { name, system_prompt: prompt } }), onSuccess: () => { setName(''); setPrompt(''); refresh() } })
-  const setDefault = useMutation({ mutationFn: (id: number) => api<Persona>(`/guilds/${guildId}/ai/personas/${id}/default`, { method: 'POST' }), onSuccess: refresh })
-  const remove = useMutation({ mutationFn: (id: number) => api<void>(`/guilds/${guildId}/ai/personas/${id}`, { method: 'DELETE' }), onSuccess: refresh })
-  const purge = useMutation({ mutationFn: (id: string) => api<void>(`/guilds/${guildId}/ai/memory/${id}`, { method: 'DELETE' }), onSuccess: () => { setPurging(null); refresh() } })
-  const updateHistory = useMutation({
-    mutationFn: ({ channelId, body }: { channelId: string; body: { category?: string; is_archived?: boolean } }) => api<AIHistoryConversation>(`/guilds/${guildId}/ai/history/${channelId}`, { method: 'PATCH', body }),
-    onSuccess: refresh,
-  })
-
-  if (personas.isPending || memories.isPending) return <main className="legacy app"><Skeleton lines={7} /></main>
-  if (personas.error || memories.error) return <main className="legacy app"><LargeTitleHeader title="AI" /><ErrorNote error={personas.error ?? memories.error} onRetry={refresh} /><BackLink to={`/g/${guildId}`}>Back to the server</BackLink></main>
-
-  return <main className="legacy app">
-    <LargeTitleHeader
-      title="AI"
-      subtitle="Personas, quota and channel memory."
-      note="Only messages sent to Zephyr and its replies are retained as channel memory."
-    />
-
-    <Surface className="quota">
-      <div className="model">
-        <span className="section-label">Model</span>
-        <b>{usage.data?.model ?? 'Loading quota…'}</b>
-      </div>
-      {usage.data && <div className="figures">
-        <span>{usage.data.rpm} RPM</span>
-        <span>{usage.data.tpm.toLocaleString()} TPM</span>
-        <span>{usage.data.rpd} today</span>
-        <span>{usage.data.totals.total_tokens.toLocaleString()} tokens total</span>
-        <span>{usage.data.totals.successful_requests} successful requests</span>
-      </div>}
-    </Surface>
-    {usage.data?.cooldown_until && <Surface tier="thin" className="notice"><p>AI requests are cooling down until {new Date(usage.data.cooldown_until).toLocaleString()}.</p></Surface>}
-
-    <SectionLabel>Personas</SectionLabel>
-    <ListGroup>
-      {personas.data?.personas.length
-        ? personas.data.personas.map(persona => <ListRow key={persona.id} label={persona.name} detail={persona.is_default ? 'Default persona' : 'Available'} className="strong-row">
-          <span className="row-actions">
-            <Button className="small soft" onClick={() => setDefault.mutate(persona.id)} disabled={persona.is_default}>Default</Button>
-            <Button variant="secondary" className="small" onClick={() => setEditing(persona)}>Edit</Button><IconButton variant="danger" size={30} label={`Delete ${persona.name}`} onClick={() => setDeleting(persona)}>×</IconButton>
-          </span>
-        </ListRow>)
-        : <ListRow label="No personas yet" detail="Zephyr will answer in its own voice until you add one." />}
-    </ListGroup>
-
-    <Surface tier="thin" className="form-card">
-      <form className="stack" onSubmit={event => { event.preventDefault(); save.mutate() }}>
-        <label className="field">
-          <span>Name</span>
-          <input className="text-input full" required value={name} maxLength={64} onChange={event => setName(event.target.value)} placeholder="Weather nerd" />
-        </label>
-        <label className="field">
-          <span>System prompt</span>
-          <textarea className="text-input full" required rows={3} value={prompt} maxLength={4000} onChange={event => setPrompt(event.target.value)} placeholder="Answer in two sentences. Always mention the heat index." />
-        </label>
-        {save.error && <ErrorNote error={save.error} onRetry={() => save.reset()} />}
-        <Button type="submit" className="self-start" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Add persona'}</Button>
-      </form>
-    </Surface>
-
-    <SectionLabel>AI history</SectionLabel>
-    <Surface tier="thin" className="form-card">
-      <div className="stack">
-        <label className="field">
-          <span>Search retained messages</span>
-          <input className="text-input full" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search conversation text" />
-        </label>
-        <div className="row-actions">
-          <label className="field"><span>Category</span><input className="text-input" value={category} onChange={event => setCategory(event.target.value)} placeholder="Any category" /></label>
-          <label className="field"><span>View</span><select className="text-input" value={archived} onChange={event => setArchived(event.target.value)}><option value="active">Active</option><option value="archived">Archived</option><option value="all">All</option></select></label>
-        </div>
-        <p className="muted">Only exchanges sent to Zephyr are retained. Compaction may remove older messages while keeping a summary.</p>
-      </div>
-    </Surface>
-    <ListGroup>
-      {memories.data?.entries.length
-        ? memories.data.entries.map(memory => <ListRow key={memory.channel_id} label={`Channel ${memory.channel_id}`} detail={`${memory.message_count} retained messages · ${memory.token_count.toLocaleString()} tokens${memory.category ? ` · ${memory.category}` : ''}${memory.is_archived ? ' · Archived' : ''}`} className="strong-row">
-          <span className="row-actions">
-            <Button variant="secondary" className="small" onClick={() => setTranscript(memory)}>View</Button>
-            <Button className="small soft" onClick={() => updateHistory.mutate({ channelId: memory.channel_id, body: { is_archived: !memory.is_archived } })}>{memory.is_archived ? 'Restore' : 'Archive'}</Button>
-            <Button variant="danger" className="small" onClick={() => setPurging(memory.channel_id)}>Purge</Button>
-          </span>
-        </ListRow>)
-        : <ListRow label={search || category ? 'No matching conversations' : 'Nothing retained yet'} detail="Memory appears once somebody talks to Zephyr in a channel." />}
-    </ListGroup>
-
-    {(purge.error || updateHistory.error) && <ErrorNote error={purge.error ?? updateHistory.error} onRetry={() => { purge.reset(); updateHistory.reset() }} />}
-
-    {/* A sheet, like every other destructive confirmation in the dashboard. This
-        used to be an inline block that pushed the page around when it appeared. */}
-    <Sheet open={purging !== null} onOpenChange={open => !open && setPurging(null)} label="Purge channel memory">
-      <h2>Purge channel memory</h2>
-      <p>Delete all Zephyr exchanges saved for channel {purging}? This cannot be undone.</p>
-      <div className="sheet-actions">
-        <Button variant="secondary" onClick={() => setPurging(null)}>Cancel</Button>
-        <Button variant="danger" disabled={purge.isPending} onClick={() => purging && purge.mutate(purging)}>{purge.isPending ? 'Purging…' : 'Confirm purge'}</Button>
-      </div>
-    </Sheet>
-    <ConfirmSheet open={deleting !== null} onOpenChange={open => !open && setDeleting(null)} title="Delete AI persona" description={`Delete ${deleting?.name ?? 'this persona'}? This cannot be undone.`} confirmLabel="Delete persona" pending={remove.isPending} onConfirm={() => deleting && remove.mutate(deleting.id, { onSuccess: () => setDeleting(null) })} />
-    <Sheet open={editing !== null} onOpenChange={open => !open && setEditing(null)} label="Edit persona">{editing && <PersonaEditor guildId={guildId} persona={editing} onDone={() => { setEditing(null); refresh() }} />}</Sheet>
-    <Sheet open={transcript !== null} onOpenChange={open => !open && setTranscript(null)} label="Channel memory transcript">{transcript && <Transcript guildId={guildId} memory={transcript} />}</Sheet>
-
-    <BackLink to={`/g/${guildId}`}>Back to the server</BackLink>
+  const guildId = useGuildId()
+  return <main className="page">
+    <PageHeader title="AI" subtitle="Give Zephyr a personality here, and see what it remembers." />
+    <Ready guildId={guildId} />
+    <Personalities guildId={guildId} />
+    <Memory guildId={guildId} />
   </main>
 }
 
-function PersonaEditor({ guildId, persona, onDone }: { guildId: string; persona: Persona; onDone(): void }) {
-  const [name, setName] = useState(persona.name); const [prompt, setPrompt] = useState(persona.system_prompt); const update = useMutation({ mutationFn: () => api<Persona>(`/guilds/${guildId}/ai/personas/${persona.id}`, { method: 'PATCH', body: { name, system_prompt: prompt, is_default: persona.is_default } }), onSuccess: onDone })
-  return <><h2>Edit persona</h2><label className="field"><span>Name</span><input className="text-input full" value={name} onChange={event => setName(event.target.value)} /></label><label className="field"><span>System prompt</span><textarea className="text-input full" rows={5} value={prompt} onChange={event => setPrompt(event.target.value)} /></label>{update.error && <ErrorNote error={update.error} onRetry={() => update.reset()} />}<div className="sheet-actions"><Button disabled={!name.trim() || !prompt.trim() || update.isPending} onClick={() => update.mutate()}>{update.isPending ? 'Saving…' : 'Save persona'}</Button></div></>
+/** Can it answer now? The numbers behind that are for the whole bot, and the API
+ *  gives no limits, so they are plain counts and never a gauge. */
+function Ready({ guildId }: { guildId: string }) {
+  const usage = useAIUsage(guildId, true)
+  const resting = restingUntil(usage.data)
+  if (usage.isPending) return <Skeleton shape="text" label="Checking if the AI is ready" />
+  if (!usage.data) return <ErrorNote error={usage.error} title="Can’t tell if the AI is ready" onRetry={() => usage.refetch()} />
+  const { model, rpm, tpm, rpd, totals } = usage.data
+  return <section className="surface ai-status" aria-label="Status">
+    <Icon name={resting ? 'pause' : 'check'} size={32} />
+    <div>
+      <h2>{resting ? `Resting until ${resting}` : 'Ready to answer'}</h2>
+      <p>{resting ? 'Too many questions came in at once. Zephyr answers again after that.' : 'People can use /prompt in any channel Zephyr can see.'}</p>
+      <details className="more"><summary>How much the whole bot uses the AI</summary><p className="muted">These count every server Zephyr is in, not just this one.</p><dl className="facts">
+        <div><dt>Requests in the last minute</dt><dd>{rpm.toLocaleString()}</dd></div>
+        <div><dt>Tokens in the last minute</dt><dd>{tpm.toLocaleString()}</dd></div>
+        <div><dt>Requests today</dt><dd>{rpd.toLocaleString()}</dd></div>
+        <div><dt>Answers so far</dt><dd>{totals.successful_requests.toLocaleString()}</dd></div>
+        <div><dt>Tokens so far</dt><dd>{totals.total_tokens.toLocaleString()}</dd></div>
+        <div><dt>Model</dt><dd>{model}</dd></div>
+      </dl></details>
+    </div>
+  </section>
 }
-function Transcript({ guildId, memory }: { guildId: string; memory: AIHistoryConversation }) {
-  const [editingId, setEditingId] = useState<number | null>(null)
-  const [draft, setDraft] = useState('')
-  const [revisionMessageId, setRevisionMessageId] = useState<number | null>(null)
+
+/* ---- Personalities -------------------------------------------------------------- */
+
+function Personalities({ guildId }: { guildId: string }) {
+  const client = useQueryClient()
+  const [editing, setEditing] = useState<Persona | 'new' | null>(null)
+  const [deleting, setDeleting] = useState<Persona | null>(null)
+  const personas = useQuery({ queryKey: ['ai-personas', guildId], queryFn: () => api<{ personas: Persona[] }>(`/guilds/${guildId}/ai/personas`) })
+  const refresh = () => client.invalidateQueries({ queryKey: ['ai-personas', guildId] })
+  const choose = useMutation({ mutationFn: (persona: Persona) => api<Persona>(`/guilds/${guildId}/ai/personas/${persona.id}/default`, { method: 'POST' }), onSuccess: (_result, persona) => { toast(`Zephyr now answers as “${persona.name}”`, { tone: 'good' }); refresh() }, onError: error => toast(error.message, { tone: 'error' }) })
+  const remove = useMutation({ mutationFn: (persona: Persona) => api<void>(`/guilds/${guildId}/ai/personas/${persona.id}`, { method: 'DELETE' }), onSuccess: (_result, persona) => { setDeleting(null); toast(`Deleted “${persona.name}”`); refresh() } })
+  const list = personas.data?.personas
+
+  return <section aria-labelledby="personalities">
+    <SectionHead id="personalities" title="Personalities"><Button variant="secondary" small icon="plus" onClick={() => setEditing('new')}>Add a personality</Button></SectionHead>
+    {personas.isPending && <Skeleton shape="text" />}
+    {personas.error && !list && <ErrorNote error={personas.error} onRetry={() => personas.refetch()} />}
+    {list?.length === 0 && <EmptyState icon="chat" title="Zephyr answers in its own voice">Add a personality to change how it talks in this server.</EmptyState>}
+    {list && list.length > 0 && <ListGroup>{list.map(persona => <ListRow key={persona.id} label={persona.name} detail={<span className="clamp">{persona.system_prompt}</span>}>
+      {persona.is_default ? <span className="tag">In use</span> : <Button variant="secondary" small aria-label={`Use ${persona.name}`} disabled={choose.isPending} onClick={() => choose.mutate(persona)}>Use this</Button>}
+      <Button variant="text" small aria-label={`Edit ${persona.name}`} onClick={() => setEditing(persona)}>Edit</Button>
+      <IconButton icon="trash" label={`Delete ${persona.name}`} onClick={() => { remove.reset(); setDeleting(persona) }} />
+    </ListRow>)}</ListGroup>}
+    <Sheet open={editing !== null} onOpenChange={() => setEditing(null)} title={editing === 'new' ? 'Add a personality' : 'Edit personality'}>{editing && <PersonaForm guildId={guildId} persona={editing === 'new' ? null : editing} onCancel={() => setEditing(null)} onDone={() => { setEditing(null); refresh() }} />}</Sheet>
+    <ConfirmSheet open={deleting !== null} onOpenChange={() => setDeleting(null)} title={`Delete “${deleting?.name ?? ''}”?`} description={deleting?.is_default ? 'Zephyr goes back to its own voice in this server. This can’t be undone.' : 'This can’t be undone.'} confirmLabel="Delete personality" pendingLabel="Deleting…" pending={remove.isPending} error={remove.error} onConfirm={() => { if (deleting) remove.mutate(deleting) }} />
+  </section>
+}
+
+function PersonaForm({ guildId, persona, onCancel, onDone }: { guildId: string; persona: Persona | null; onCancel(): void; onDone(): void }) {
+  const [name, setName] = useState(persona?.name ?? '')
+  const [prompt, setPrompt] = useState(persona?.system_prompt ?? '')
+  const save = useMutation({
+    mutationFn: () => persona
+      ? api<Persona>(`/guilds/${guildId}/ai/personas/${persona.id}`, { method: 'PATCH', body: { name, system_prompt: prompt, is_default: persona.is_default } })
+      : api<Persona>(`/guilds/${guildId}/ai/personas`, { method: 'POST', body: { name, system_prompt: prompt } }),
+    onSuccess: () => { toast('Personality saved', { tone: 'good' }); onDone() },
+  })
+  const submit = (event: FormEvent) => { event.preventDefault(); if (name.trim() && prompt.trim()) save.mutate() }
+  return <form className="stack" onSubmit={submit}>
+    <Field label="Name">{props => <input {...props} className="input" value={name} maxLength={MAX_NAME} placeholder="Weather nerd" onChange={event => setName(event.target.value)} />}</Field>
+    <Field label="How should Zephyr answer?" hint="Write it as instructions, the way you’d brief a person.">{props => <textarea {...props} className="input" rows={6} value={prompt} maxLength={MAX_PROMPT} placeholder="Answer in two sentences. Always mention the heat index." onChange={event => setPrompt(event.target.value)} />}</Field>
+    {save.error && <ErrorNote error={save.error} title="The personality wasn’t saved" />}
+    <div className="sheet-actions"><Button variant="secondary" onClick={onCancel}>Cancel</Button><Button type="submit" disabled={!name.trim() || !prompt.trim() || save.isPending}>{save.isPending ? 'Saving…' : 'Save personality'}</Button></div>
+  </form>
+}
+
+/* ---- Memory ---------------------------------------------------------------------- */
+
+const VIEWS = { active: 'Current', archived: 'Archived', all: 'All' }
+
+function Memory({ guildId }: { guildId: string }) {
+  const client = useQueryClient()
+  const meta = useGuildMeta(guildId)
+  const [search, setSearch] = useState('')
+  const [category, setCategory] = useState('')
+  const [view, setView] = useState('active')
+  const [reading, setReading] = useState<AIHistoryConversation | null>(null)
+  const [deleting, setDeleting] = useState<AIHistoryConversation | null>(null)
+  const base = `/guilds/${guildId}/ai/history`
+  const filters = useDeferredValue(`${search.trim()}\n${category.trim()}`).split('\n')
+  const history = useHistory(['ai-history', guildId], base, { q: filters[0], category: filters[1], archived: view === 'all' ? '' : String(view === 'archived') })
+  const refresh = () => client.invalidateQueries({ queryKey: ['ai-history', guildId] })
+  const name = (item: AIHistoryConversation | null) => { const found = item && nameOf(meta.data?.channels, item.channel_id, ''); return found ? `#${found}` : 'Channel with no name available' }
+  const archive = useMutation({ mutationFn: (item: AIHistoryConversation) => api(`${base}/${item.channel_id}`, { method: 'PATCH', body: { is_archived: !item.is_archived } }), onSuccess: (_result, item) => { toast(`${item.is_archived ? 'Restored' : 'Archived'} ${name(item)}`); refresh() }, onError: error => toast(error.message, { tone: 'error' }) })
+  const remove = useMutation({ mutationFn: (item: AIHistoryConversation) => api<void>(`/guilds/${guildId}/ai/memory/${item.channel_id}`, { method: 'DELETE' }), onSuccess: () => { setDeleting(null); toast('Memory deleted'); refresh() } })
+  const entries = history.data?.pages.flatMap(page => page.entries) ?? []
+  const filtered = !!(search.trim() || category.trim() || view !== 'active')
+
+  return <section className="stack" aria-labelledby="memory">
+    <div><SectionHead id="memory" title="Memory" /><p className="muted">Zephyr keeps only the messages sent to it and its own replies, per channel. Older ones are shortened into a summary.</p></div>
+    <div className="finder">
+      <SearchField label="Search messages" value={search} onChange={setSearch} />
+      <input className="input finder-sort" aria-label="Category" placeholder="Any category" value={category} onChange={event => setCategory(event.target.value)} />
+      <SegmentedControl label="Show" values={Object.keys(VIEWS)} labels={VIEWS} value={view} onChange={setView} />
+    </div>
+    {history.isPending && <Skeleton />}
+    {history.error && !history.data && <ErrorNote error={history.error} onRetry={() => history.refetch()} />}
+    {history.data && entries.length === 0 && (filtered ? <EmptyState icon="search" title="No conversations match" action={<Button variant="secondary" small onClick={() => { setSearch(''); setCategory(''); setView('active') }}>Clear filters</Button>} /> : <EmptyState icon="chat" title="Nothing remembered yet">Memory starts when someone talks to Zephyr in a channel.</EmptyState>)}
+    {entries.length > 0 && <ListGroup>{entries.map(item => <ListRow key={item.channel_id} label={name(item)} detail={`${savedAmount(item)}${item.category ? `. ${item.category}` : ''}`}>
+      {item.is_archived && <span className="tag">Archived</span>}
+      <Button variant="secondary" small aria-label={`Open ${name(item)}`} onClick={() => setReading(item)}>Open</Button>
+      <Button variant="text" small aria-label={`${item.is_archived ? 'Restore' : 'Archive'} ${name(item)}`} disabled={archive.isPending} onClick={() => archive.mutate(item)}>{item.is_archived ? 'Restore' : 'Archive'}</Button>
+      <IconButton icon="trash" label={`Delete the memory of ${name(item)}`} onClick={() => { remove.reset(); setDeleting(item) }} />
+    </ListRow>)}</ListGroup>}
+    {history.hasNextPage && <Button variant="secondary" disabled={history.isFetchingNextPage} onClick={() => history.fetchNextPage()}>{history.isFetchingNextPage ? 'Loading…' : 'Show older'}</Button>}
+    <Sheet wide open={reading !== null} onOpenChange={() => setReading(null)} title={name(reading)}>{reading && <Transcript path={`${base}/${reading.channel_id}`} personLabel="Member" reason={{ edit: 'Dashboard edit', redact: 'Dashboard redaction' }}>{(detail, reload) => <Notes path={`${base}/${reading.channel_id}`} detail={detail} reload={reload} />}</Transcript>}</Sheet>
+    <ConfirmSheet open={deleting !== null} onOpenChange={() => setDeleting(null)} title={`Delete the memory of ${name(deleting)}?`} description="Zephyr forgets everything said to it there. This can’t be undone." confirmLabel="Delete memory" pendingLabel="Deleting…" pending={remove.isPending} error={remove.error} onConfirm={() => { if (deleting) remove.mutate(deleting) }} />
+  </section>
+}
+
+function Notes({ path, detail, reload }: { path: string; detail: AIHistoryDetail; reload(): void }) {
   const [label, setLabel] = useState('')
   const [note, setNote] = useState('')
-  const [redacting, setRedacting] = useState<number | null>(null)
-  const detail = useQuery({ queryKey: ['ai-history-detail', guildId, memory.channel_id], queryFn: () => api<AIHistoryDetail>(`/guilds/${guildId}/ai/history/${memory.channel_id}`) })
-  const revisions = useQuery({ queryKey: ['ai-history-revisions', guildId, revisionMessageId], queryFn: () => api<{ revisions: AIMessageRevision[] }>(`/guilds/${guildId}/ai/history/${memory.channel_id}/messages/${revisionMessageId}/revisions`), enabled: revisionMessageId !== null })
-  const update = useMutation({
-    mutationFn: ({ messageId, content, version }: { messageId: number; content: string; version: number }) => api<AIHistoryMessage>(`/guilds/${guildId}/ai/history/${memory.channel_id}/messages/${messageId}`, { method: 'PATCH', body: { content, expected_version: version, reason: 'Dashboard edit' } }),
-    onSuccess: () => { setEditingId(null); detail.refetch() },
-  })
-  const addLabel = useMutation({ mutationFn: () => api(`/guilds/${guildId}/ai/history/${memory.channel_id}/labels`, { method: 'POST', body: { label } }), onSuccess: () => { setLabel(''); detail.refetch() } })
-  const addAnnotation = useMutation({ mutationFn: () => api(`/guilds/${guildId}/ai/history/${memory.channel_id}/annotations`, { method: 'POST', body: { note } }), onSuccess: () => { setNote(''); detail.refetch() } })
-  const removeAnnotation = useMutation({ mutationFn: (id: number) => api(`/guilds/${guildId}/ai/history/${memory.channel_id}/annotations/${id}`, { method: 'DELETE' }), onSuccess: () => detail.refetch() })
-  const redact = useMutation({ mutationFn: (id: number) => api<AIHistoryMessage>(`/guilds/${guildId}/ai/history/${memory.channel_id}/messages/${id}/redact`, { method: 'POST', body: { reason: 'Dashboard redaction' } }), onSuccess: () => { setRedacting(null); detail.refetch() } })
-  return <><h2>Channel {memory.channel_id}</h2>{detail.isPending && <Skeleton lines={5} />}{detail.error && <ErrorNote error={detail.error} onRetry={() => detail.refetch()} />}{detail.data?.rolling_summary && <p className="muted">Summary of compacted messages: {detail.data.rolling_summary}</p>}
-  {detail.data && <>
-    <div className="stack"><span className="section-label">Labels</span><div className="row-actions">{detail.data.labels.map(item => <span className="badge" key={item.id}>{item.label}</span>)}</div><div className="row-actions"><input className="text-input" value={label} onChange={event => setLabel(event.target.value)} placeholder="Add label" /><Button className="small" disabled={!label.trim() || addLabel.isPending} onClick={() => addLabel.mutate()}>Add</Button></div></div>
-    <div className="stack"><span className="section-label">Private annotations</span>{detail.data.annotations.map(item => <div className="list-row" key={item.id}><span className="row-label">{item.note}</span><IconButton variant="danger" size={30} label="Remove annotation" onClick={() => removeAnnotation.mutate(item.id)}>×</IconButton></div>)}<textarea className="text-input full" rows={2} value={note} onChange={event => setNote(event.target.value)} placeholder="Add a private admin note" /><Button className="self-start" disabled={!note.trim() || addAnnotation.isPending} onClick={() => addAnnotation.mutate()}>Add note</Button></div>
-  </>}
-  {detail.data?.messages.map(message => <article className="transcript-message" key={message.id}>
-    <b>{message.role}</b>
-    {editingId === message.id ? <><textarea className="text-input full" rows={4} value={draft} onChange={event => setDraft(event.target.value)} /><div className="sheet-actions"><Button variant="secondary" onClick={() => setEditingId(null)}>Cancel</Button><Button disabled={!draft.trim() || update.isPending} onClick={() => update.mutate({ messageId: message.id, content: draft, version: message.version })}>{update.isPending ? 'Saving…' : 'Save edit'}</Button></div></> : <p>{message.content}</p>}
-    <small>{message.tokens} tokens {message.edited_at ? ' · Edited' : ''} {message.created_at ? `· ${new Date(message.created_at).toLocaleString()}` : ''}</small>
-    {editingId !== message.id && <div className="row-actions"><Button variant="secondary" className="small" onClick={() => { setEditingId(message.id); setDraft(message.content) }}>Edit</Button><Button variant="secondary" className="small" onClick={() => setRevisionMessageId(message.id)}>Revisions</Button>{!message.redacted_at && <Button variant="danger" className="small" onClick={() => setRedacting(message.id)}>Redact</Button>}</div>}
-    {revisionMessageId === message.id && <div className="muted">{revisions.isPending && 'Loading revisions…'}{revisions.data?.revisions.map(revision => <p key={revision.id}>{revision.previous_content} → {revision.replacement_content}{revision.reason ? ` (${revision.reason})` : ''}</p>)}</div>}
-  </article>)}
-  <ConfirmSheet open={redacting !== null} onOpenChange={open => !open && setRedacting(null)} title="Redact AI message" description="Replace this retained message with a redaction marker? The original remains available in revision history." confirmLabel="Redact message" pending={redact.isPending} onConfirm={() => redacting !== null && redact.mutate(redacting)} />
+  const failed = (error: Error) => { toast(error.message, { tone: 'error' }) }
+  const addLabel = useMutation({ mutationFn: () => api(`${path}/labels`, { method: 'POST', body: { label } }), onSuccess: () => { setLabel(''); reload() }, onError: failed })
+  const addNote = useMutation({ mutationFn: () => api(`${path}/annotations`, { method: 'POST', body: { note } }), onSuccess: () => { setNote(''); reload() }, onError: failed })
+  const removeNote = useMutation({ mutationFn: (id: number) => api(`${path}/annotations/${id}`, { method: 'DELETE' }), onSuccess: reload, onError: failed })
+  return <>
+    {detail.rolling_summary && <section aria-label="Summary"><h3>Summary</h3><p className="message-text">{detail.rolling_summary}</p></section>}
+    <details className="more"><summary>Labels and private notes{detail.labels.length + detail.annotations.length > 0 && ` (${detail.labels.length + detail.annotations.length})`}</summary><div className="stack">
+      {detail.labels.length > 0 && <div className="actions">{detail.labels.map(item => <span className="tag" key={item.id}>{item.label}</span>)}</div>}
+      <form className="with-button" onSubmit={event => { event.preventDefault(); if (label.trim()) addLabel.mutate() }}><Field label="New label">{props => <input {...props} className="input" maxLength={MAX_LABEL} value={label} onChange={event => setLabel(event.target.value)} />}</Field><Button type="submit" variant="secondary" disabled={!label.trim() || addLabel.isPending}>Add label</Button></form>
+      {detail.annotations.length > 0 && <ListGroup label="Private notes">{detail.annotations.map(item => <ListRow key={item.id} label={item.note}><IconButton icon="close" label="Remove this note" onClick={() => removeNote.mutate(item.id)} /></ListRow>)}</ListGroup>}
+      <form className="stack" onSubmit={event => { event.preventDefault(); if (note.trim()) addNote.mutate() }}><Field label="New note" hint="Only people who manage this server can see notes.">{props => <textarea {...props} className="input" rows={2} maxLength={MAX_NOTE} value={note} onChange={event => setNote(event.target.value)} />}</Field><Button type="submit" variant="secondary" small className="fit" disabled={!note.trim() || addNote.isPending}>Add note</Button></form>
+    </div></details>
   </>
 }
