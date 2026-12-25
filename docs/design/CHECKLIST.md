@@ -19,11 +19,11 @@ Branches are the `design/…` branches in [PROGRESS.md](PROGRESS.md). "Checked" 
 | Toasts with optional Undo | All | foundation | ☑ |
 | Sheet and confirmation sheet | All | foundation | ☑ |
 | Site mark, favicon, app icons | All | foundation | ☑ |
-| Top bar, tab bar, server menu, server switcher | All | navigation | ☐ |
-| Command palette | All | navigation | ☐ |
-| Skip link, page titles, footer | All | navigation | ☐ |
-| Mini player | M | navigation | ☐ |
-| App update banner, offline banner, page crash screen | All | navigation | ☐ |
+| Top bar, tab bar, server menu, server switcher | All | navigation | ☑ |
+| Command palette | All | navigation | ☑ |
+| Skip link, page titles, footer | All | navigation | ☑ |
+| Mini player | M | navigation | ☑ |
+| App update banner, offline banner, page crash screen | All | navigation | ☑ |
 
 ## Public screens
 

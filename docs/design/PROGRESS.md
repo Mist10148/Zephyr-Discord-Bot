@@ -33,6 +33,7 @@ Before any code change: lint and type check clean, 26 frontend tests and 1,011 P
 | Branch | Lint, types, build | Frontend tests | Python tests | Looked at |
 |---|---|---|---|---|
 | foundation | Pass | 33 passed | 1,011 passed | Shared parts page in 3 palettes, light and dark, phone and desktop. No contrast failures |
+| navigation | Pass | 39 passed | 1,011 passed | Menus, palette and account menu on phone and desktop, light and dark. No sideways scrolling from 320 to 1600 px |
 
 ## Branch plan (approved by the user on 25 Dec 2026)
 
@@ -41,7 +42,7 @@ Each branch starts from `design_prototype`, is tested, then merged back with `--
 | # | Branch | What changes | Status |
 |---|---|---|---|
 | 1 | `design/foundation` | Colors for 3 palettes in light and dark, fonts, sizes, spacing, working density, buttons, fields, lists, sheets, toasts, skeletons, error and empty states, icon | Merged |
-| 2 | `design/navigation` | Top bar, phone tabs, server menu and switcher, command palette, page titles, skip link, footer, mini player, banners | Not started |
+| 2 | `design/navigation` | Top bar, phone tabs, server menu and switcher, command palette, page titles, skip link, footer, mini player, banners | Merged |
 | 3 | `design/public` | Home, sign in, commands, website settings, not found | Not started |
 | 4 | `design/weather` | Forecast on open, units, rain and feels-like charts with a table, week ranges, advisory, drawings | Not started |
 | 5 | `design/servers` | Server list and overview, names instead of IDs | Not started |
