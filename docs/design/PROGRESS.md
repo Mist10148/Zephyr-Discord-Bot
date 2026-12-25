@@ -36,6 +36,7 @@ Before any code change: lint and type check clean, 26 frontend tests and 1,011 P
 | navigation | Pass | 39 passed | 1,011 passed | Menus, palette and account menu on phone and desktop, light and dark. No sideways scrolling from 320 to 1600 px |
 | public | Pass | 49 passed | 1,011 passed | 144 views: 6 pages and user types, 3 palettes, light and dark, 320 to 1600 px. One small button at 320 px, fixed |
 | weather | Pass | 44 passed | 1,011 passed | All kinds of weather, heat, cold, failure, search and tables, 320 to 1600 px, 3 palettes |
+| servers | Pass | 45 passed | 1,011 passed | Every user type and bot state, cards and list, 320 to 1600 px, 3 palettes |
 
 ## Branch plan (approved by the user on 25 Dec 2026)
 
@@ -47,7 +48,7 @@ Each branch starts from `design_prototype`, is tested, then merged back with `--
 | 2 | `design/navigation` | Top bar, phone tabs, server menu and switcher, command palette, page titles, skip link, footer, mini player, banners | Merged |
 | 3 | `design/public` | Home, sign in, commands, website settings, not found | Merged |
 | 4 | `design/weather` | Forecast on open, units, rain and feels-like charts with a table, week ranges, advisory, drawings | Merged |
-| 5 | `design/servers` | Server list and overview, names instead of IDs | Not started |
+| 5 | `design/servers` | Server list and overview, names instead of IDs | Merged |
 | 6 | `design/music` | Two columns, player, add a song, queue with Undo, sound effects, playlists | Not started |
 | 7 | `design/manage` | Weather alerts, AI, server settings, activity log, my AI history | Not started |
 | 8 | `design/polish` | Motion, speed, final accessibility and long-text checks, code cleanup and review, docs | Not started |
