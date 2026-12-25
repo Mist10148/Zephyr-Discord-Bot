@@ -22,7 +22,6 @@
 @theme {
   --font-sans: "Rethink Sans", system-ui, sans-serif;
   --font-serif: "Young Serif", Georgia, serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 /* palette: warm light */
