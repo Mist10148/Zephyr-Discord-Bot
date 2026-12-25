@@ -31,15 +31,15 @@ Branches are the `design/…` branches in [PROGRESS.md](PROGRESS.md). "Checked" 
 |---|---|---|---|
 | Home: bot online, offline, unknown | V, S | public | ☑ |
 | Home: signed in | S | public | ☑ |
-| Sign in: normal, expired, denied, sign-in turned off | V | public | ☐ |
+| Sign in: normal, expired, denied, sign-in turned off | V | public | ☑ |
 | Commands: list, search, no match, loading, error | All | public | ☑ |
 | Website settings | All | public | ☑ |
 | Not found | All | public | ☑ |
 | Kitchen sink (internal) | Developers | foundation, then every branch | ☐ |
-| Weather: first visit, search, no match, location refused | All | weather | ☐ |
-| Weather: forecast, saved places, air quality | All | weather | ☐ |
-| Weather: heat levels, cold level, no advisory | All | weather | ☐ |
-| Weather: loading, error, old data, imperial units | All | weather | ☐ |
+| Weather: first visit, search, no match, location refused | All | weather | ☑ |
+| Weather: forecast, saved places, air quality | All | weather | ☑ |
+| Weather: heat levels, cold level, no advisory | All | weather | ☑ |
+| Weather: loading, error, old data, imperial units | All | weather | ☑ |
 
 ## Server screens
 

@@ -11,5 +11,6 @@ import './styles/legacy.css'
 import './styles/ui.css'
 import './styles/shell.css'
 import './styles/public.css'
+import './styles/weather.css'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><ThemeProvider><QueryClientProvider client={queryClient}><BrowserRouter><App /></BrowserRouter></QueryClientProvider></ThemeProvider></StrictMode>)

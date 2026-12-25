@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classAdvisory, pagasaBand, rainOutlook, readPlaces, PLACES_KEY } from '../src/lib/weather'
+import { classAdvisory, pagasaBand, rainOutlook, readPlaces, weatherIcon, PLACES_KEY } from '../src/lib/weather'
 import { withUnit } from '../src/lib/units'
 import { inCategory, sortGuilds } from '../src/lib/server-list'
 import type { MeGuild, WeatherHour, WeatherReport } from '../src/types/api'
@@ -37,6 +37,11 @@ describe('classAdvisory', () => {
   it('follows the edges of the PAGASA chart', () => {
     expect([26, 27, 32, 33, 41, 42, 51, 52].map(pagasaBand)).toEqual([null, 'Caution', 'Caution', 'Extreme caution', 'Extreme caution', 'Danger', 'Danger', 'Extreme danger'])
   })
+})
+
+it('picks a drawing for every kind of weather, and the moon at night', () => {
+  expect([0, 2, 3, 45, 61, 75, 95, null].map(code => weatherIcon(code))).toEqual(['sun', 'sun-cloud', 'cloud', 'fog', 'rain', 'snow', 'storm', 'cloud'])
+  expect(weatherIcon(0, '2026-07-01T21:15')).toBe('moon')
 })
 
 it('labels units and missing readings', () => {

@@ -163,5 +163,5 @@ const SHAPES = {
 
 /** Holds the shape of what is coming, so the page does not jump when it lands. */
 export function Skeleton({ shape = 'rows', title = false, label = 'Loading' }: { shape?: keyof typeof SHAPES; title?: boolean; label?: string }) {
-  return <div className={`skeleton ${shape}`} role="status"><span className="sr-only">{label}</span>{title && <i className="heading" />}{SHAPES[shape].map((part, index) => <i key={index} className={part} />)}</div>
+  return <div className={`skeleton of-${shape}`} role="status"><span className="sr-only">{label}</span>{title && <i className="heading" />}{SHAPES[shape].map((part, index) => <i key={index} className={part} />)}</div>
 }
