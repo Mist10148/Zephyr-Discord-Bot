@@ -26,6 +26,7 @@
 .page-head > div:first-child { flex: 1 1 18rem; min-width: 0; }
 .page-head p { margin-top: .375rem; max-width: 40rem; }
 .page-head-end { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.page > .sr-only:first-child + * { margin-top: 0; }
 .page-head + * { margin-top: var(--pad); }
 .section-head { display: flex; flex-wrap: wrap; align-items: center; gap: .125rem .75rem; min-height: 2.75rem; }
 .section-head .count { color: var(--muted); font-size: .9375rem; }
@@ -58,7 +59,7 @@
 .empty > div { flex: 1 1 14rem; min-width: 0; } .empty p { color: var(--muted); }
 
 /* ---- Buttons ----------------------------------------------------------------- */
-.button {
+.button { min-width: 2.75rem;
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
   min-height: 3rem; padding: .5rem 1.25rem; border: 1px solid transparent; border-radius: var(--radius-control);
   font-weight: 650; line-height: 1.2; text-align: center; text-decoration: none;
