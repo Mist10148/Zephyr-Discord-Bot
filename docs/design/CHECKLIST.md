@@ -11,9 +11,9 @@ Branches are the `design/…` branches in [PROGRESS.md](PROGRESS.md). "Checked" 
 | Item | Who | Branch | Checked |
 |---|---|---|---|
 | Colors, type, spacing, corners, focus ring | All | foundation | ☑ |
-| Theme (light, system, dark) with no flash on load | All | foundation | ☐ |
+| Theme (light, system, dark) with no flash on load | All | foundation | ☑ |
 | Palettes: Warm, Twilight, Forest | All | foundation | ☑ |
-| Density, text size, reduced motion | All | foundation | ☐ |
+| Density, text size, reduced motion | All | foundation | ☑ |
 | Buttons, icon buttons, fields, toggles, sliders, stepper, segmented control | All | foundation | ☑ |
 | Lists and rows, surfaces, skeletons, error note, empty state | All | foundation | ☑ |
 | Toasts with optional Undo | All | foundation | ☑ |
@@ -35,7 +35,7 @@ Branches are the `design/…` branches in [PROGRESS.md](PROGRESS.md). "Checked" 
 | Commands: list, search, no match, loading, error | All | public | ☑ |
 | Website settings | All | public | ☑ |
 | Not found | All | public | ☑ |
-| Kitchen sink (internal) | Developers | foundation, then every branch | ☐ |
+| Kitchen sink (internal) | Developers | foundation, then every branch | ☑ |
 | Weather: first visit, search, no match, location refused | All | weather | ☑ |
 | Weather: forecast, saved places, air quality | All | weather | ☑ |
 | Weather: heat levels, cold level, no advisory | All | weather | ☑ |
@@ -74,7 +74,7 @@ Branches are the `design/…` branches in [PROGRESS.md](PROGRESS.md). "Checked" 
 
 | Item | Branch | Checked |
 |---|---|---|
-| No sideways scrolling from 320 to 1600 px, at 110% text too | polish | ☐ |
-| Contrast passes in 3 palettes × light and dark | polish | ☐ |
-| Very long server, song and city names | polish | ☐ |
-| Saved settings, pins, recent servers and places still work | polish | ☐ |
+| No sideways scrolling from 320 to 1600 px, at 110% text too | polish | ☑ |
+| Contrast passes in 3 palettes × light and dark | polish | ☑ |
+| Very long server, song and city names | polish | ☑ |
+| Saved settings, pins, recent servers and places still work | polish | ☑ |
