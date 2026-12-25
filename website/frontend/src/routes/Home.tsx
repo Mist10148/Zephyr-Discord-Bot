@@ -1,3 +1,4 @@
+import { usePageTitle } from '../lib/title'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
@@ -11,6 +12,7 @@ const FEATURES = [
 ]
 
 export function Home() {
+  usePageTitle()
   const status = useQuery({ queryKey: ['status'], queryFn: () => api<{ bot: { online: boolean } }>('/status') })
   const navigate = useNavigate()
   const online = status.data?.bot.online

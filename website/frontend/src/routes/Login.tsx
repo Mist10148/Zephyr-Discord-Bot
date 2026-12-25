@@ -1,3 +1,4 @@
+import { usePageTitle } from '../lib/title'
 import { useEffect } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { loginUrl, safeNext, useMe } from '../lib/auth'
@@ -21,6 +22,7 @@ const MESSAGES: Record<string, string> = {
 }
 
 export function Login() {
+  usePageTitle('Sign in')
   const [params] = useSearchParams()
   const next = safeNext(params.get('next'))
   const error = params.get('error')

@@ -5,7 +5,6 @@ import { api, ApiError } from '../lib/api'
 import { haptic } from '../lib/haptics'
 import { useGuildMeta } from '../lib/player'
 import { ErrorNote } from '../components/ErrorNote'
-import { GuildShell } from '../components/GuildNav'
 import { BackLink, Surface, LargeTitleHeader, ListGroup, ListRow, Button, SectionLabel, Skeleton, Slider } from '../components/legacy'
 import type { GuildSettings as Settings } from '../types/api'
 
@@ -68,7 +67,7 @@ export function GuildSettings() {
     ? (save.error.detail as { field?: string } | null)?.field
     : undefined
 
-  return <main className="legacy app"><GuildShell guildId={guildId}>
+  return <main className="legacy app">
     <LargeTitleHeader title="Settings" subtitle="Prefix, DJ role, music channels and more." />
     {settings.data!.defaults_applied && <Surface tier="thin"><p className="muted">This server has never been configured, so these are Zephyr's defaults. Saving stores them.</p></Surface>}
 
@@ -142,5 +141,5 @@ export function GuildSettings() {
     </div>
 
     <BackLink to={`/g/${guildId}`}>Back to the server</BackLink>
-  </GuildShell></main>
+  </main>
 }

@@ -1,3 +1,4 @@
+import { usePageTitle } from '../lib/title'
 import { BackLink, Surface, LargeTitleHeader, ListGroup, ListRow, SectionLabel, SegmentedControl } from '../components/legacy'
 import { useTheme } from '../lib/theme-context'
 
@@ -7,6 +8,7 @@ function Choice({ label, value, values, setting }: { label: string; value: strin
   return <ListRow label={label}><SegmentedControl value={value} values={values} labels={labels} onChange={next => patchPreferences({ [setting]: next } as never)} /></ListRow>
 }
 export function WebsiteSettings() {
+  usePageTitle('Website settings')
   const { preferences } = useTheme()
   return <main className="legacy app"><LargeTitleHeader title="Website settings" subtitle="Make Zephyr feel right on this browser." />
     <SectionLabel>Appearance</SectionLabel><ListGroup>

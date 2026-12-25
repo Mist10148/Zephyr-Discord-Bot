@@ -5,7 +5,6 @@ import { api } from '../lib/api'
 import { haptic } from '../lib/haptics'
 import { useGuildMeta } from '../lib/player'
 import { ErrorNote } from '../components/ErrorNote'
-import { GuildShell } from '../components/GuildNav'
 import { ConfirmSheet } from '../components/ConfirmSheet'
 import { BackLink, CapsuleToast, Surface, IconButton, LargeTitleHeader, ListGroup, ListRow, Button, SegmentedControl, Sheet, Skeleton, Toggle } from '../components/legacy'
 import type { SubKind, SubPreview, WeatherSub, WeatherSubList } from '../types/api'
@@ -158,7 +157,7 @@ export function GuildWeatherAlerts() {
     </main>
   }
 
-  return <main className="legacy app"><GuildShell guildId={guildId}>
+  return <main className="legacy app">
     <LargeTitleHeader title="Weather alerts" subtitle="Daily digests and severe-weather watches posted to your channels." />
 
     {subs.data.subscriptions.length === 0
@@ -193,5 +192,5 @@ export function GuildWeatherAlerts() {
     <ConfirmSheet open={deleting !== null} onOpenChange={open => !open && setDeleting(null)} title="Delete weather subscription" description={`Stop and remove the ${deleting?.kind_label ?? ''} for ${deleting?.location ?? ''}?`} confirmLabel="Delete subscription" pending={remove.isPending} onConfirm={() => deleting && remove.mutate(deleting.id, { onSuccess: () => setDeleting(null) })} />
 
     <BackLink to={`/g/${guildId}`}>Back to the server</BackLink>
-  </GuildShell></main>
+  </main>
 }

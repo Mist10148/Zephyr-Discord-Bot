@@ -4,7 +4,6 @@ import { api } from '../lib/api'
 import type { GuildOverview as Overview } from '../types/api'
 import { GuildIcon } from '../components/DiscordAvatar'
 import { ErrorNote } from '../components/ErrorNote'
-import { GuildShell } from '../components/GuildNav'
 import { BackLink, Surface, LargeTitleHeader, ListGroup, ListRow, SectionLabel, Skeleton, WidgetGrid } from '../components/legacy'
 
 function presence(botPresent: boolean | null) {
@@ -46,7 +45,7 @@ export function GuildOverview() {
     { k: 'Your role', v: g.owner ? 'Owner' : 'Manager' },
   ]
 
-  return <main className="legacy app"><GuildShell guildId={guildId}>
+  return <main className="legacy app">
     <header className="guild-head">
       <GuildIcon name={g.name} iconUrl={g.icon_url} large />
       <div>
@@ -78,5 +77,5 @@ export function GuildOverview() {
     </Surface>}
 
     <BackLink to="/g">All servers</BackLink>
-  </GuildShell></main>
+  </main>
 }

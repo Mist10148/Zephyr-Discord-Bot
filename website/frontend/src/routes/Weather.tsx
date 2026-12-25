@@ -1,3 +1,4 @@
+import { usePageTitle } from '../lib/title'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../lib/api'
@@ -36,6 +37,7 @@ function dayName(dateLocal: string) {
 }
 
 export function Weather() {
+  usePageTitle('Weather')
   const [query, setQuery] = useState('Iloilo City')
   const [place, setPlace] = useState<Place | null>(null)
   const [saved, setSaved] = useState<Place[]>(() => { try { const items = JSON.parse(localStorage.getItem('zephyr-weather-places') ?? '[]'); return Array.isArray(items) ? items.slice(0, 6) : [] } catch { return [] } })

@@ -1,3 +1,4 @@
+import { usePageTitle } from '../lib/title'
 import Fuse from 'fuse.js'
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -7,6 +8,7 @@ import { BackLink, Surface, LargeTitleHeader, ListGroup, ListRow, SectionLabel, 
 type CommandItem = { name: string; aliases: string[]; args: { name: string; required: boolean }[]; description: string; category: string; category_title: string; emoji: string }
 type CommandResponse = { commands: CommandItem[]; categories: { key: string; title: string; emoji: string }[] }
 export function Commands() {
+  usePageTitle('Commands')
   const [search, setSearch] = useState(''); const query = useQuery({ queryKey: ['commands'], queryFn: () => api<CommandResponse>('/commands') })
   const commands = useMemo(() => { const all = query.data?.commands ?? []; return search ? new Fuse(all, { keys: ['name', 'aliases', 'description'], threshold: .35 }).search(search).map(item => item.item) : all }, [query.data, search])
   return <main className="legacy app"><LargeTitleHeader title="Commands" subtitle="Every Zephyr command, grouped so you can find the right one quickly." />
