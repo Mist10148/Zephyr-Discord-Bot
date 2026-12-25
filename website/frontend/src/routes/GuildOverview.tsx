@@ -7,7 +7,7 @@ import { ButtonLink, Notice, Skeleton, Slab, Status } from '../components/ui'
 import { restingUntil, useAIUsage } from '../lib/ai'
 import { api } from '../lib/api'
 import { useMe } from '../lib/auth'
-import { channelName, languageName, moduleName, nameOf, useGuild, useGuildId } from '../lib/guild'
+import { channelName, moduleName, nameOf, useGuild, useGuildId } from '../lib/guild'
 import { useGuildMeta, usePlayer } from '../lib/player'
 import type { GuildOverview as Overview, WeatherSubList } from '../types/api'
 
@@ -76,11 +76,8 @@ function SettingsCard({ guild: g, named }: { guild: Overview; named: boolean }) 
     <h2 id="settings">Settings</h2>
     {g.defaults_applied && <p className="muted">Nobody has changed these yet, so they are Zephyr’s defaults.</p>}
     <dl className="facts">
-      <div><dt>Prefix</dt><dd>{g.prefix}</dd></div>
-      <div><dt>Language</dt><dd>{languageName(g.locale)}</dd></div>
-      <div><dt>Time zone</dt><dd>{g.timezone.replace(/_/g, ' ')}</dd></div>
       <div><dt>Starting volume</dt><dd>{g.default_volume}%</dd></div>
-      <div><dt>Who controls music</dt><dd>{g.dj_role_id ? `@${nameOf(meta.data?.roles, g.dj_role_id, unknown)}`.replace(/^@(?=Loading|Name not)/, '') : 'Everyone'}</dd></div>
+      <div><dt>Who controls music</dt><dd>{g.dj_role_id ? `@${nameOf(meta.data?.roles, g.dj_role_id, unknown)}`.replace(/^@(?=Loading|Name not)/, '') : 'Anyone in the call'}</dd></div>
       <div><dt>Music commands in</dt><dd>{g.music_channel_ids.length === 0 ? 'Any channel' : channels.length ? channels.map(name => `#${name}`).join(', ') : `${g.music_channel_ids.length} channel${g.music_channel_ids.length === 1 ? '' : 's'}`}</dd></div>
       <div><dt>Switched on</dt><dd>{g.enabled_cogs.length ? g.enabled_cogs.map(moduleName).join(', ') : 'Nothing'}</dd></div>
     </dl>
