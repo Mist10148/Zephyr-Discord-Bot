@@ -10,7 +10,7 @@
 - [x] Built a test server with fake keys, a temporary database and sample weather (outside the project)
 - [x] Took "before" screenshots
 - [x] Reviewed the running site
-- [ ] Three previews shown
+- [x] Three previews shown (they live outside git)
 - [ ] Direction picked (stop 1)
 - [ ] Branch plan approved (stop 2)
 
@@ -33,3 +33,15 @@ Lint, type check, frontend tests and Python tests. They run with the first code 
 ## Branches
 
 None merged yet.
+
+## Previews
+
+| Direction | Fonts | Corners | Main idea |
+|---|---|---|---|
+| Habagat | Petrona, Albert Sans | 16 px, soft shadow | A sky band that changes with the weather |
+| Weather station | Roboto Serif, Atkinson Hyperlegible Next | 4 px, no shadow | Clay side menu, ruled lists, large numbers |
+| Iloilo afternoon / Night radio | Young Serif, Rethink Sans | 26 px, no shadow | Solid clay slabs edged with a hablon-style woven stripe. The dark mode turns the song slider into a radio dial |
+
+All 48 renders passed the automatic WCAG A and AA checks (axe). None scrolled sideways at 320, 390, 700, 899, 900, 1024 or 1600 px. Rain and heat colors passed the color-blindness and contrast check in light and dark. Only the main palette of each direction was drawn.
+
+Claude's recommendation: Iloilo afternoon, using Habagat's Weather layout. The user has not picked yet.
