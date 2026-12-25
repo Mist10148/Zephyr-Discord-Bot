@@ -1,3 +1,4 @@
+import { savedTime } from '../src/lib/time'
 import { describe, expect, it } from 'vitest'
 import { groupByDay, timeOfDay } from '../src/lib/audit-groups'
 import { airQualityLabel } from '../src/lib/weather'
@@ -112,5 +113,16 @@ describe('isPermanentPlayerError', () => {
     expect(isPermanentPlayerError(new ApiError(503, 'bridge_unavailable', 'Blip'))).toBe(false)
     expect(isPermanentPlayerError(new Error('network'))).toBe(false)
     expect(isPermanentPlayerError(null)).toBe(false)
+  })
+})
+
+describe('saved times', () => {
+  it('reads a time without a zone as UTC, and leaves one with a zone alone', () => {
+    const utc = Date.UTC(2026, 11, 25, 2, 40)
+    expect(savedTime('2026-12-25T02:40:00')?.getTime()).toBe(utc)
+    expect(savedTime('2026-12-25T02:40:00Z')?.getTime()).toBe(utc)
+    expect(savedTime('2026-12-25T10:40:00+08:00')?.getTime()).toBe(utc)
+    expect(savedTime('nonsense')).toBeNull()
+    expect(savedTime(null)).toBeNull()
   })
 })
