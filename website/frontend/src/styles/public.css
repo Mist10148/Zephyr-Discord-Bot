@@ -1,0 +1,35 @@
+/* Home, sign in, commands, website settings. */
+.home-title { font-size: clamp(2.375rem, 5.2vw, 4rem); line-height: 1.06; max-width: 13em; }
+.home-title.short { font-size: clamp(2rem, 4vw, 3rem); overflow-wrap: anywhere; }
+.home-lead { margin-top: 1rem; font-size: 1.1875rem; max-width: 34em; }
+.home-actions { margin: 1.625rem 0 .875rem; }
+.home-status { margin-top: .875rem; min-height: 1.5rem; }
+.shortcuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .75rem; margin: 1.5rem 0 0; padding: 0; list-style: none; }
+.shortcuts a { display: flex; align-items: center; gap: .75rem; min-height: 4rem; padding: .5rem .875rem; border-radius: var(--radius-control); background: color-mix(in srgb, var(--slab-ink) 13%, transparent); text-decoration: none; }
+.shortcuts a:hover { background: color-mix(in srgb, var(--slab-ink) 22%, transparent); }
+.shortcuts b { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+.shortcuts .avatar { background: var(--play); color: var(--play-ink); }
+.home-more { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+.home-weather { display: grid; gap: .5rem; }
+.home-temp { font-family: var(--font-serif); font-size: 4.5rem; line-height: 1.1; color: var(--accent-text); letter-spacing: -.03em; font-variant-numeric: lining-nums; }
+.home-rain { display: flex; gap: .5rem; font-weight: 650; } .home-rain .icon { color: var(--rain); }
+.home-more .text-link { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.features { margin: .5rem 0 .25rem; padding: 0; list-style: none; }
+.features li { display: flex; gap: 1rem; padding: 1rem 0; } .features li + li { border-top: 1px solid var(--line); }
+.features .icon { color: var(--accent-text); } .features h3 { font-size: 1.25rem; } .features p { max-width: 38rem; }
+.example { display: inline-block; margin-top: .5rem; padding: .25rem .625rem; border-radius: .5rem; background: var(--soft); }
+
+.login > * + * { margin-top: 1rem; } .login > h1 { margin-top: 0; }
+.login .button { margin-block: 1.5rem .5rem; }
+
+.jump { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.command { flex-wrap: nowrap; }
+.command-arg { margin-left: .5rem; font-weight: 400; color: var(--muted); }
+.swatch { display: inline-block; width: 1rem; height: 1rem; margin-right: .5rem; border: 1.5px solid var(--card); border-radius: 50%; vertical-align: -.1875rem; }
+
+@media (max-width: 859px) { .home-more { grid-template-columns: minmax(0, 1fr); gap: var(--gap-lg); } .home-actions .button { flex: 1 1 12rem; } }
+@media (max-width: 859px) {
+  /* One row that slides, so the commands themselves start on the first screen. */
+  .jump { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding: 4px 1rem; } .jump li { flex: none; }
+  .web-settings .row-end { width: 100%; margin-left: 0; } .web-settings .segmented { width: 100%; } .web-settings .segmented > * { flex: 1 1 auto; }
+}
